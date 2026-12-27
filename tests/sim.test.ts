@@ -54,7 +54,7 @@ describe('防禦', () => {
 })
 
 describe('連段', () => {
-  it('輕拳可接重踢再接必殺技，而且後段傷害遞減', () => {
+  it('輕拳可接重踢再接特殊技，而且後段傷害遞減', () => {
     const s = ready('mochi', 'mochi', 80)
     run(s, 6, LIGHT)
     run(s, 14, HEAVY)
@@ -82,7 +82,7 @@ describe('指令', () => {
     expect(quarterCircle([DOWN, DOWN | LEFT, LEFT], 1, true)).toBe(true)
     expect(quarterCircle([DOWN, RIGHT], 1, false)).toBe(false)
   })
-  it('傳統指令與必殺鍵都能丟瓜子', () => {
+  it('傳統指令與特殊鍵都能丟瓜子', () => {
     const a = ready('mochi', 'mochi', 400)
     run(a, 3, DOWN); run(a, 3, DOWN | RIGHT); run(a, 3, RIGHT); run(a, 20, RIGHT | LIGHT)
     expect(a.projectiles[0]?.kind).toBe('seed')
@@ -125,7 +125,7 @@ describe('指令', () => {
     const s = dash(300); run(s, 60, RIGHT)
     expect(s.fighters[0].state).toBe('walkF')
   })
-  it('超必殺要滿氣，輕重先後差兩格也能發動', () => {
+  it('必殺技要滿氣，輕重先後差兩格也能發動', () => {
     const s = ready(); run(s, 3, SUPER); expect(s.fighters[0].move).not.toBe('super')
     const t = ready(); t.fighters[0].meter = MAX_METER
     run(t, 2, LIGHT); run(t, 2, LIGHT | HEAVY)
@@ -134,7 +134,7 @@ describe('指令', () => {
   })
 })
 
-describe('每隻倉鼠的必殺技與超必殺都打得中', () => {
+describe('每隻倉鼠的特殊技與必殺技都打得中', () => {
   for (const id of ['mochi', 'flash', 'daifuku', 'pepper'] as const) {
     it.each([['spA', SPECIAL], ['spB', SPECIAL | DOWN], ['super', SUPER]] as const)(`${id} %s`, (name, bits) => {
       const s = ready(id, 'mochi', name === 'spA' && id === 'pepper' ? 300 : 105)

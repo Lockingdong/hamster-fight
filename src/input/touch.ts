@@ -22,7 +22,7 @@ export class Touch {
       <div class="stick"><i></i></div>
       <div class="pads">
         <div class="pad" data-k="light" aria-label="輕攻擊"></div><div class="pad" data-k="heavy" aria-label="重攻擊"></div>
-        <div class="pad" data-k="special" aria-label="必殺技"></div><div class="pad" data-k="super" aria-label="超必殺" hidden></div>
+        <div class="pad" data-k="special" aria-label="特殊技"></div><div class="pad" data-k="super" aria-label="必殺技" hidden></div>
       </div>
       <button class="pause-btn" aria-label="暫停">II</button>`
     this.stick = root.querySelector('.stick')!

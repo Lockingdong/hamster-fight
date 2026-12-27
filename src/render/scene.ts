@@ -151,7 +151,7 @@ export class Scene {
     }
   }
 
-  /** 超必殺發動時，從角色身上射出的光芒 */
+  /** 必殺技發動時，從角色身上射出的光芒 */
   private rays(c: Ctx, s: MatchState, camX: number, W: number) {
     const f = s.fighters.find(x => x.state === 'attack' && x.move === 'super' && x.frame === 0)
     if (!f) return

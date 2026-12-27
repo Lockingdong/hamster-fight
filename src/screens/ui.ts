@@ -69,7 +69,7 @@ export function showTitle(touch: boolean, go: () => void) {
   const el = mount(`<div class="title">
     <h1 aria-label="倉鼠快打"><canvas>倉鼠快打</canvas></h1>
     <div class="row"><button class="btn main" data-go>開始對戰</button><button class="btn" data-moves>操作與招式</button><a class="btn" href="./guide.html">角色介紹</a><button class="btn" data-mute></button></div>
-    <p class="hint">${touch ? '左邊拖曳移動，右邊按鈕攻擊' : '<kbd>方向鍵</kbd>移動 <kbd>J</kbd>輕 <kbd>K</kbd>重 <kbd>L</kbd>必殺'}</p></div>`)
+    <p class="hint">${touch ? '左邊拖曳移動，右邊按鈕攻擊' : '<kbd>方向鍵</kbd>移動 <kbd>J</kbd>輕 <kbd>K</kbd>重 <kbd>L</kbd>特殊'}</p></div>`)
   previews = []
   logo(el.querySelector('h1 canvas')!)
   on(el, '[data-go]', go)
@@ -156,7 +156,7 @@ export function showResult(winner: number, name: string, again: () => void, chan
 
 export function showMoves(id: CharId | null, touch: boolean, back: () => void) {
   const key = (id: string, name: string) => `<i class="key" data-k="${id}" role="img" aria-label="${name}鍵"></i>`
-  const k = touch ? { l: key('light', '輕'), h: key('heavy', '重'), s: key('special', '必殺'), su: key('super', '超必殺') } : { l: 'J', h: 'K', s: 'L', su: 'J＋K' }
+  const k = touch ? { l: key('light', '輕'), h: key('heavy', '重'), s: key('special', '特殊'), su: key('super', '必殺') } : { l: 'J', h: 'K', s: 'L', su: 'J＋K' }
   const row = (a: string, b: string, c: string) => `<tr><th>${a}</th><td>${b}</td><td>${c}</td></tr>`
   const chars = (id ? [id] : CHAR_IDS).map(x => {
     const c = CHARS[x]
@@ -171,7 +171,7 @@ export function showMoves(id: CharId | null, touch: boolean, back: () => void) {
       ${row('重攻擊', k.h, '全身衝撞，傷害高，蹲下使用是貼地滑鏟')}
       ${row('摔技', `靠近時 前進＋${k.h}`, '對手防禦時也抓得到')}
       ${row('連段', `${k.l} → ${k.h} → ${k.s}`, '打中時依序按，越後面傷害越低')}
-      ${touch ? '' : row('傳統指令', '↓↘→＋J 或 K', '等於必殺鍵；↓↙← 等於 ↓＋L')}</table>${chars}</div></div></div>`)
+      ${touch ? '' : row('傳統指令', '↓↘→＋J 或 K', '等於 L；↓↙← 等於 ↓＋L')}</table>${chars}</div></div></div>`)
   on(el, '[data-back]', back)
   focus(el, '[data-back]')
 }

@@ -11,9 +11,9 @@ const roster = () => CHAR_IDS.map(id => {
         <img src="/hamsters/${id}.png" width="352" height="352" alt="${c.name}，${c.type}型的像素風倉鼠" loading="lazy" />
         <div><h3>${c.name}<small>${c.type}型</small></h3><p>${c.blurb}</p>
         <table><thead><tr><th scope="col">招式</th><th scope="col">按法</th><th scope="col">效果</th></tr></thead><tbody>
-          ${row(c.moves.spA.name, '必殺鍵', c.moveInfo.spA)}
-          ${row(c.moves.spB.name, '↓＋必殺鍵', c.moveInfo.spB)}
-          ${row(c.moves.super.name, '氣滿時 超必殺', c.moveInfo.super)}
+          ${row(c.moves.spA.name, '特殊鍵', c.moveInfo.spA)}
+          ${row(c.moves.spB.name, '↓＋特殊鍵', c.moveInfo.spB)}
+          ${row(c.moves.super.name, '氣滿時 必殺鍵', c.moveInfo.super)}
         </tbody></table></div>
       </article>`
 }).join('\n      ')

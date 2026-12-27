@@ -244,7 +244,7 @@ function updateAttack(s: MatchState, i: 0 | 1, o: Fighter) {
   if (f.frame >= m.total && f.y <= 0) { set(f, 'idle'); ground(s, i) }
 }
 
-/** 打中（或被防）後可取消成更高階的招式；超必殺也可以蓋掉剛按出的輕／重攻擊。 */
+/** 打中（或被防）後可取消成更高階的招式；必殺技也可以蓋掉剛按出的輕／重攻擊。 */
 function tryCancel(s: MatchState, i: 0 | 1): boolean {
   const f = s.fighters[i], m = moveOf(f)!
   if (!f.cmd || s.phase !== 'fight') return false
@@ -460,7 +460,7 @@ function projectileHits(s: MatchState) {
   for (const a of s.projectiles) for (const b of s.projectiles) {
     if (a.owner !== 0 || b.owner !== 1 || gone.has(a.id) || gone.has(b.id)) continue
     if (PROJ[a.kind].stays || PROJ[b.kind].stays || !overlap(projRect(a), projRect(b))) continue
-    // 超必殺的飛行道具會壓過一般飛行道具
+    // 必殺技的飛行道具會壓過一般飛行道具
     if (!PROJ[a.kind].isSuper || PROJ[b.kind].isSuper) gone.add(a.id)
     if (!PROJ[b.kind].isSuper || PROJ[a.kind].isSuper) gone.add(b.id)
     emit(s, 'poof', -1, (a.x + b.x) / 2, (a.y + b.y) / 2)

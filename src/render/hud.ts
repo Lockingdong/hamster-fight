@@ -53,7 +53,7 @@ export class Hud {
       const fw = Math.floor((mw - 2) * (f.meter / MAX_METER)), fx = i ? mx + mw - 1 - fw : mx + 1
       if (fw > 0) { const [a, b] = full ? (t % 16 < 8 ? ['#ffb08a', '#ff6a3c'] : ['#fff0a8', '#ffb03a']) : ['#a8ecd4', '#4fb795']; rect(c, fx, my + 1, fw, 6, b); rect(c, fx, my + 2, fw, 1, a) }
       for (let k = 1; k < 5; k++) rect(c, mx + Math.round(mw * k / 5), my + 1, 1, 6, 'rgba(43,23,16,.5)')
-      if (full && !touch) text(c, '超必殺！', i ? mx + mw : mx, my - 10, 16, { fill: '#ffc52e', bright: '#fff2a0', align })
+      if (full && !touch) text(c, '必殺技！', i ? mx + mw : mx, my - 10, 16, { fill: '#ffc52e', bright: '#fff2a0', align })
 
       const cb = this.combo[i]
       if (cb.n >= 2 && cb.t > 0) text(c, `${cb.n} 連擊`, edge, 72 - Math.max(0, cb.t - 65), 20, { fill: '#ff7a2a', bright: '#ffc06a', align })
