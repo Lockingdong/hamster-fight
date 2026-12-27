@@ -1,7 +1,7 @@
 import { defineConfig, loadEnv, type HtmlTagDescriptor, type Plugin } from 'vite'
 import { CHAR_IDS, CHARS } from './src/fighters'
 
-const DESC = '四隻像素風倉鼠一對一對打！免費、免下載、免註冊，打開瀏覽器就能玩。用鍵盤或手機觸控使出瓜子飛彈和滾球衝撞，挑戰三種難度的電腦對手。'
+const DESC = '四隻像素風倉鼠一對一對打！免費、免下載、免註冊，打開瀏覽器就能玩。用鍵盤或手機觸控使出瓜子飛彈和滾球衝撞，在闖關模式找出是誰偷了過冬的瓜子。'
 const PAGES = ['', 'guide.html']
 
 /** 介紹頁的角色段落直接用遊戲資料產生，招式改了頁面就跟著改 */

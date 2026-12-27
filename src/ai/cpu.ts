@@ -7,11 +7,20 @@ import { MAX_METER, type FState, type MatchState } from '../sim/state'
 export type Difficulty = 'easy' | 'normal' | 'hard'
 
 interface Level { delay: number; block: number; combo: number; antiAir: number; act: number; punish: number }
+/** 0 是簡單、1 是普通、2 是困難，中間的小數是介於兩級之間 */
+export type Skill = Difficulty | number
 /** delay 是看到對手動作前的延遲格數；其他是機率。 */
 const LEVELS: Record<Difficulty, Level> = {
   easy: { delay: 28, block: 0.25, combo: 0.15, antiAir: 0.1, act: 0.4, punish: 0.15 },
   normal: { delay: 20, block: 0.48, combo: 0.4, antiAir: 0.3, act: 0.58, punish: 0.35 },
   hard: { delay: 11, block: 0.82, combo: 0.85, antiAir: 0.7, act: 0.92, punish: 0.8 },
+}
+
+function levelOf(k: Skill): Level {
+  if (typeof k !== 'number') return LEVELS[k]
+  const all = [LEVELS.easy, LEVELS.normal, LEVELS.hard], v = Math.max(0, Math.min(2, k)), i = Math.min(1, Math.floor(v)), a = all[i], b = all[i + 1]
+  const mix = (n: keyof Level) => a[n] + (b[n] - a[n]) * (v - i)
+  return { delay: Math.round(mix('delay')), block: mix('block'), combo: mix('combo'), antiAir: mix('antiAir'), act: mix('act'), punish: mix('punish') }
 }
 
 interface Seen {
@@ -30,8 +39,8 @@ export class Cpu {
   private guardLow = false
   private lv: Level
 
-  constructor(private side: 0 | 1, level: Difficulty, seed: number) {
-    this.lv = LEVELS[level]
+  constructor(private side: 0 | 1, level: Skill, seed: number) {
+    this.lv = levelOf(level)
     this.rs = { rng: seed | 0 }
   }
 
@@ -148,12 +157,15 @@ export class Cpu {
       this.plan.push({ bits: this.roll(0.5) ? back : this.roll(0.5) ? fwd : 0, t: this.between(12, 34) })
       return
     }
-    if (me.meter >= MAX_METER && !down && this.roll(0.12) && (dist < 260 || id === 'pepper' || id === 'mochi')) {
+    if (me.meter >= MAX_METER && !down && this.roll(0.12) && (dist < 260 || id === 'pepper' || id === 'mochi' || id === 'sesame')) {
       this.press(SUPER)
       return
     }
     if (dist > 300) {
-      if ((id === 'mochi' || id === 'pepper') && this.roll(0.5)) {
+      if (id === 'sesame' && this.roll(0.3)) {
+        this.press(SPECIAL)
+        this.plan.push({ bits: 0, t: this.between(14, 44) })
+      } else if ((id === 'mochi' || id === 'pepper') && this.roll(0.5)) {
         this.press(SPECIAL, id === 'pepper' && dist > 400 ? fwd : 0)
         this.plan.push({ bits: 0, t: this.between(10, 40) })
       } else if (id === 'pepper' && this.roll(0.35)) this.press(SPECIAL, DOWN)
@@ -167,7 +179,7 @@ export class Cpu {
     if (dist > 135) {
       const r = rand(this.rs)
       if (r < 0.2) this.plan.push({ bits: UP | fwd, t: 6 }, { bits: 0, t: 8 })
-      else if (r < 0.38) this.press(SPECIAL, id === 'pepper' && this.roll(0.5) ? DOWN : fwd)
+      else if (r < 0.38) this.press(SPECIAL, id === 'pepper' && this.roll(0.5) || id === 'sesame' && dist < 185 ? DOWN : fwd)
       else if (r < 0.5 && id === 'pepper') this.plan.push({ bits: back, t: this.between(12, 26) })
       else if (r < 0.62) this.plan.push({ bits: fwd, t: 3 }, { bits: 0, t: 3 }, { bits: fwd, t: 4 })
       else if (r < 0.9) this.plan.push({ bits: fwd, t: this.between(8, 20) })
@@ -183,7 +195,7 @@ export class Cpu {
     else if (r < 0.46) this.press(HEAVY)
     else if (r < 0.58) this.press(HEAVY, DOWN)
     else if (r < 0.74) {
-      if (id === 'daifuku' && this.roll(0.6)) this.press(SPECIAL, DOWN)
+      if (id === 'daifuku' && this.roll(0.6) || id === 'sesame' && this.roll(0.4)) this.press(SPECIAL, DOWN)
       else this.press(HEAVY, fwd)
     } else if (r < 0.8 && id === 'flash') this.press(SPECIAL, DOWN)
     else if (r < 0.9) this.plan.push({ bits: back | DOWN, t: this.between(12, 28) })

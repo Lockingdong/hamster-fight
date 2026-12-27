@@ -10,7 +10,7 @@ export class Hud {
 
   update(s: MatchState) {
     s.fighters.forEach((f, i) => {
-      const r = f.hp / CHARS[f.char].hp
+      const r = f.hp / f.maxHp
       if (r > this.trail[i]) this.trail[i] = r
       else if (f.combo === 0 || f.hp <= 0) this.trail[i] += (r - this.trail[i]) * 0.08
       // 連段數顯示在攻擊方那一側
@@ -30,7 +30,7 @@ export class Hud {
       const seg = (from: number, to: number, y: number, h: number, col: string) => rect(c, dir > 0 ? x0 + from : x0 - to, y, to - from, h, col)
       seg(-1, barW + 2, 11, 15, INK); seg(0, barW + 1, 10, 17, INK)
       seg(1, barW, 12, 13, '#4a1f1a'); seg(1, barW, 12, 2, '#33130f')
-      const r = f.hp / ch.hp, len = (k: number) => Math.max(k > 0 ? 2 : 0, Math.round((barW - 1) * k))
+      const r = f.hp / f.maxHp, len = (k: number) => Math.max(k > 0 ? 2 : 0, Math.round((barW - 1) * k))
       if (this.trail[i] > r) seg(1, 1 + len(this.trail[i]), 12, 13, '#fff0c4')
       if (r > 0) {
         const [hi, md, lo] = r < 0.25 ? (t % 24 < 12 ? ['#ff9a7a', '#f0452c', '#a82318'] : ['#f0705a', '#c42e1e', '#7d1812']) : ['#fff2a0', '#ffc52e', '#dd8a1c']

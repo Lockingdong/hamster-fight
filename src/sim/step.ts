@@ -241,6 +241,7 @@ function updateAttack(s: MatchState, i: 0 | 1, o: Fighter) {
     })
     emit(s, 'shoot', i, x, sp.y)
   }
+  if (f.frame === m.quake) emit(s, 'fall', i, f.x + f.facing * 60, 0, 2)
   if (f.frame >= m.total && f.y <= 0) { set(f, 'idle'); ground(s, i) }
 }
 
@@ -490,7 +491,7 @@ function checkRound(s: MatchState) {
   }
   if (--s.clock > 0) return
   s.clock = 0
-  const ra = a.hp / CHARS[a.char].hp, rb = b.hp / CHARS[b.char].hp
+  const ra = a.hp / a.maxHp, rb = b.hp / b.maxHp
   emit(s, 'timeup', -1, 0, 0)
   finishRound(s, ra === rb ? -1 : ra > rb ? 0 : 1)
 }
@@ -515,7 +516,8 @@ function endPhase(s: MatchState) {
     s.matchWinner = w0 === w1 ? -1 : w0 > w1 ? 0 : 1
     return
   }
-  s.fighters = [newFighter(s.fighters[0].char, 0, s.fighters[0].meter), newFighter(s.fighters[1].char, 1, s.fighters[1].meter)]
+  const [a, b] = s.fighters
+  s.fighters = [newFighter(a.char, 0, a.meter, a.maxHp), newFighter(b.char, 1, b.meter, b.maxHp)]
   s.projectiles = []
   s.round++
   s.roundWinner = null

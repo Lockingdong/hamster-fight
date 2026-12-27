@@ -1,5 +1,5 @@
 import type { Coat } from './coats'
-import { hex, Sprite, type Blob, type Lock, type Ramp, type V } from './raster'
+import { hex, ramp, Sprite, type Blob, type Lock, type Ramp, type V } from './raster'
 
 export type Eye = 'open' | 'shut' | 'hurt' | 'happy' | 'ko'
 export type Mouth = 'none' | 'open' | 'bite'
@@ -26,11 +26,13 @@ export interface PixelPose {
   /** 站立時往側面轉多少，0 是照片的半正面，1 接近側面 */
   turn?: number
   /** 揮爪殘影，或衝撞的速度線 */
-  fx?: 'claw' | 'claw2' | 'rush' | 'spit' | 'slide' | 'spin'
+  fx?: 'claw' | 'claw2' | 'rush' | 'spit' | 'slide' | 'spin' | 'quake' | 'quake2'
   /** 手擋在臉前面 */
   guard?: boolean
   /** 雙手高舉歡呼：手臂打直往外伸，不貼著臉 */
   cheer?: boolean
+  /** 不皺眉頭 */
+  calm?: boolean
   /** 縮成一顆球 */
   ball?: boolean
   /** 整隻旋轉的弧度與旋轉中心 */
@@ -72,6 +74,14 @@ function effects(s: Sprite, p: PixelPose) {
   } else if (p.fx === 'spit') {
     const [x, y] = p.head
     for (const [dy, off, len] of [[-3, 22, 5], [3, 25, 8], [9, 22, 5]]) for (let i = 0; i < len; i += 0.5) s.set(x + off + i, y + dy + (dy - 3) * i * 0.06, i < len / 2 ? b : a)
+  } else if (p.fx === 'quake' || p.fx === 'quake2') {
+    // 從腳下往前竄的震波：一根根尖刺，越遠越矮
+    const big = p.fx === 'quake'
+    for (let x = big ? 16 : 34; x < (big ? 66 : 78); x += 0.4) {
+      const n = Math.floor(x / 7), u = (x % 7) / 7, tall = (big ? 21 : 13) * (1 - (x - 16) / 80) * (n % 2 ? 1 : 0.6), h = tall * (1 - Math.abs(u - 0.6) / 0.6)
+      for (let y = 0; y < h; y += 0.5) s.set(x + y * 0.35, -y, y > h - 3 ? a : y > h * 0.45 ? b : c)
+    }
+    for (let x = -30; x > (big ? -40 : -48); x -= 0.5) s.set(x, -1 - Math.abs(Math.sin(x)) * 3, b)
   } else if (p.fx === 'spin') {
     const [x, y, w] = p.rump
     for (let i = 0; i < 2; i++) for (let q = 0; q < 1.7; q += 0.03) {
@@ -100,6 +110,7 @@ function drawFront(s: Sprite, p: PixelPose, k: Coat) {
   const rag = (x: number, y: number) => Math.sin(x * 2.3 + y * 1.1) * 0.9 + Math.sin(x * 0.9 - y * 2.1) * 0.7
   const hair = k.strand ?? 1, soft = { blend: 4, fur: 0.2 * hair, gain: 0.6, bias: 0.4 }
 
+  if (k.gear === 'crown') cape(s, k, p, [cx - 3, cy - ch * 0.55], [rx - 2, -2], cw * 0.72, rw + 7)
   // 腳與腿：兩腿分開，中間看得到空隙
   toes(s, p.footF, k, true)
   toes(s, p.footN, k, false)
@@ -166,6 +177,12 @@ function drawFront(s: Sprite, p: PixelPose, k: Coat) {
     const [nx, ny] = at(1.5 + T * 3, 10.5)
     s.mass([{ x: nx, y: ny, rx: 13.5, ry: 4.8, rot: p.tilt }, { x: nx + 6, y: ny + 4, rx: 3.6, ry: 5.4 }], { pick: () => k.cloth, blend: 1.5, bias: 0.05 })
   }
+  if (k.gear === 'crown') {
+    // 披風的領子和金色扣子
+    const [nx, ny] = at(1 + T * 3, 11)
+    s.mass([{ x: nx - 1, y: ny, rx: 14.5, ry: 4.6, rot: p.tilt }], { pick: () => k.cloth, blend: 1.5, bias: 0.1 })
+    s.stamp([nx + 4, ny + 3.5], -2, -2, ['.gg.', 'gwyg', 'gyyd', '.dd.'], { g: GOLD[1], y: GOLD[2], w: GOLD[3], d: GOLD[0] })
+  }
   dish(s, at(12 - T * 5 - back, -11 - T * 0.8 + back * 3), k, 0.6 - T * 0.3 + back * 0.5, true)
   dish(s, at(-13 + T * 4 - back, -9.2 - T * 0.8 + back * 3), k, -0.85 + T * 0.4 - back * 0.6, false)
   s.shadow(head.map(b => ({ ...b, y: b.y + 2.2 })), [0.82, 0.72, 0.66])
@@ -186,6 +203,7 @@ function drawFront(s: Sprite, p: PixelPose, k: Coat) {
   })
   if (k.gear === 'band') headband(s, k, local, hx, hy)
   if (k.gear === 'hat') toque(s, k, at, p.tilt, T * 2)
+  if (k.gear === 'crown') crown(s, at, p.tilt, T * 2 - 1)
   frontFace(s, p, k, at)
   if (p.guard) arms()
   s.softOutline(0.42)
@@ -234,6 +252,12 @@ function eye(s: Sprite, at: V, kind: Eye, k: Coat, thin: 0 | 1 | 2 | 3) {
 
 function frontFace(s: Sprite, p: PixelPose, k: Coat, at: (u: number, v: number) => V) {
   const T = p.turn ?? 0.5, e = p.eye ?? 'open'
+  if (k.brow && !p.calm && e === 'open') {
+    // 眉毛往鼻子那邊壓低
+    const [x, y] = at(-2.8 + T * 7, -5.6), [a, b] = at(10.6 + T * 4.4, -5.8 + T * 1.6)
+    s.stamp([x, y], -3, -1, ['bb....', '.bbbb.', '...bbb'], { b: k.back[0] })
+    if (T < 0.75) s.stamp([a, b], -1, -1, ['..b', 'bbb', 'bb.'], { b: k.back[0] })
+  }
   eye(s, at(-2.8 + T * 7, -1.2), e, k, 0)
   eye(s, at(10.6 + T * 4.4, -1.6 + T * 1.6), e, k, T > 0.7 ? 3 : T > 0.3 ? 2 : 1)
   // 粉紅鼻子與人中，兩側是淡粉的吻部
@@ -377,6 +401,7 @@ function drawSide(s: Sprite, p: PixelPose, k: Coat) {
     })
   }
   if (k.gear === 'hat') toque(s, k, at, p.tilt - 0.15, -1.5)
+  if (k.gear === 'crown') { mantle(s, k, p, [hx - ax * 9, Math.min(cy - ch, hy - 9)], [rx, ry - rh - 0.5]); crown(s, at, p.tilt - 0.1, -1.5) }
   ear(s, at(-7 - ears * 2.5, -9.4 + ears * 2), k, ears, false)
   face(s, p, k, at)
 
@@ -404,6 +429,48 @@ function ear(s: Sprite, [x, y]: V, k: Coat, back: number, far: boolean) {
   const rot = -0.35 - back * 0.9
   s.mass([{ x, y, rx: far ? 3.4 : 4, ry: (far ? 4.4 : 5) - back * 1.3, rot }], { pick: () => (far ? k.ear.slice(0, 4) : k.ear), bias: 0.3, gain: 0.7 })
   if (!far) s.mass([{ x: x + 0.8, y: y + 0.9, rx: 2, ry: 3 - back * 0.8, rot }], { pick: () => [k.ear[0], k.ear[1], k.skin[0]] })
+}
+
+const GOLD = ramp('#7a4312', '#c9851f', '#ffc52e', '#fff2a0')
+/** 用瓶蓋做的王冠，戴得有點歪 */
+function crown(s: Sprite, at: (u: number, v: number) => V, tilt: number, u0: number) {
+  const [cx, cy] = at(u0, -14), a = tilt + 0.16, c = Math.cos(a), n = Math.sin(a), red = hex('#c42e3a')
+  s.cloth(cx, cy, 13, false, (x, y) => {
+    const u = (x - cx) * c + (y - cy) * n, v = -(x - cx) * n + (y - cy) * c - u * u * 0.02
+    // 三個尖角
+    const tip = -8 + Math.abs(((u + 11.7) % 5.2) - 2.6) * 1.9
+    if (Math.abs(u) > 7.8 || v > 3 || v < tip) return
+    if (v > 0.6) return Math.abs(u % 5) < 0.9 ? red : u > 2 ? GOLD[2] : GOLD[1]
+    return v < tip + 1.3 ? GOLD[3] : u < -4 ? GOLD[1] : v > -0.6 ? GOLD[0] : GOLD[2]
+  })
+}
+/** 站立時掛在背後的披風：從肩膀往下越來越寬，下襬跟著風擺 */
+function cape(s: Sprite, k: Coat, p: PixelPose, [x0, y0]: V, [x1, y1]: V, w0: number, w1: number) {
+  const t = p.wind ?? 0, g = p.gust ?? 0
+  s.cloth((x0 + x1) / 2, (y0 + y1) / 2, 48, false, (x, y) => {
+    const u = (y - y0) / (y1 - y0)
+    if (u < 0 || u > 1.04) return
+    const mid = x0 + (x1 - x0) * u - (6 + g * 16) * u * u, half = w0 + (w1 - w0) * Math.sqrt(u), d = (x - mid) / half
+    if (Math.abs(d) > 1 + Math.sin(u * 5 + t) * 0.05 * u || u > 0.97 + Math.sin(d * 9 + t) * 0.05) return
+    // 直向的皺褶
+    const fold = Math.sin(d * 11 + u * 1.5 + t * 0.6)
+    return k.cloth[Math.max(0, Math.min(3, Math.round(1.1 + fold * 1.1 - (d > 0.5 ? 0.6 : 0))))]
+  })
+}
+/** 四腳著地時蓋在背上的披風：沿著背脊鋪過去，過了屁股就往後飄 */
+function mantle(s: Sprite, k: Coat, p: PixelPose, [x0, y0]: V, [x1, y1]: V) {
+  const t = p.wind ?? 0, g = p.gust ?? 0, end = x1 - 23 - g * 9
+  s.cloth((x0 + end) / 2, (y0 + y1) / 2 + 6, 56, false, (x, y) => {
+    const u = (x0 - x) / (x0 - end), past = Math.max(0, x1 + 2 - x)
+    if (u < 0) return
+    const m = Math.min(1, (x0 - x) / Math.max(1, x0 - x1)), ease = m * m * (3 - 2 * m)
+    // 屁股後面順著圓弧垂下，跑得越快垂得越少
+    const top = y0 + (y1 - y0) * ease - Math.sin(m * Math.PI) * 1.2 + past * past * (0.034 - g * 0.03) + Math.sin(u * 7 - t) * 1.4 * u * (past > 0 ? 1 : 0), h = 9 + u * 11
+    const v = (y - top) / h
+    if (v < 0 || v > 1 + Math.sin(u * 17 + t) * 0.08 || u > 1 + Math.sin(v * 7 + t) * 0.05 - v * 0.1) return
+    const fold = Math.sin(v * 7 - u * 4 + t * 0.5)
+    return k.cloth[Math.max(0, Math.min(3, Math.round(1.8 + fold * 0.8 - v * 1.3)))]
+  })
 }
 
 function headband(s: Sprite, k: Coat, local: (x: number, y: number) => V, hx: number, hy: number) {

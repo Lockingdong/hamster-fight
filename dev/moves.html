@@ -1,7 +1,7 @@
 <!doctype html><html lang="zh-Hant"><meta charset="utf-8"><title>招式總覽（開發用）</title>
 <style>body{margin:0;background:#ddd}canvas{image-rendering:pixelated;width:100%}</style><canvas id="c"></canvas>
 <script type="module">
-import { CHARS, CHAR_IDS } from '/src/fighters/index.ts'
+import { CHARS } from '/src/fighters/index.ts'
 import { createMatch } from '/src/sim/state.ts'
 import { step } from '/src/sim/step.ts'
 import { Scene } from '/src/render/scene.ts'
@@ -9,7 +9,7 @@ import { text } from '/src/render/px.ts'
 // 每格是一招的有效瞬間，網址加 ?box 顯示判定框，?c=mochi 只看一隻
 const L=16,H=32,S=64,U=128,D=2,UP=1,R=8
 const list=[['stL',L],['stH',H],['crL',L|D],['crH',H|D],['airL',L,1],['airH',H,1],['throw',H|R],['spA',S],['spB',S|D],['super',U]]
-const q=new URLSearchParams(location.search), ids=(q.get('c')??CHAR_IDS.join()).split(',')
+const q=new URLSearchParams(location.search), ids=(q.get('c')??Object.keys(CHARS).join()).split(',')
 const cw=170,ch=140,cv=document.getElementById('c');cv.width=cw*5;cv.height=ch*2*ids.length
 const g=cv.getContext('2d')
 ids.forEach((id,r)=>list.forEach(([m,b,air],k)=>{

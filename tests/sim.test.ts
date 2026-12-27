@@ -3,7 +3,7 @@ import { CHARS } from '../src/fighters'
 import { overlap } from '../src/sim/collision'
 import { clean, DOWN, HEAVY, LEFT, LIGHT, quarterCircle, RIGHT, SPECIAL, SUPER, UP } from '../src/sim/commands'
 import { ForwardPush } from '../src/input/push'
-import { cloneState, MAX_METER } from '../src/sim/state'
+import { cloneState, createMatch, MAX_METER } from '../src/sim/state'
 import { step } from '../src/sim/step'
 import { ready, run } from './helpers'
 
@@ -186,5 +186,40 @@ describe('一致性（日後線上對戰的前提）', () => {
       const src = readFileSync(`src/sim/${f}`, 'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/.*/g, '')
       expect(src, f).not.toMatch(/Math\.(random|sin|cos|tan|atan|pow|exp|sqrt)|Date|performance|document|window/)
     }
+  })
+})
+
+describe('芝麻', () => {
+  const HP5 = CHARS.sesame.hp
+  it('三個招式都打得中', () => {
+    const a = ready('sesame', 'mochi', 330); expect(run(a, 80, SPECIAL)).toContain('hit1')
+    const b = ready('sesame', 'mochi', 150); expect(run(b, 40, SPECIAL | DOWN)).toContain('hit1')
+    const c = ready('sesame', 'mochi', 300); c.fighters[0].meter = MAX_METER
+    run(c, 4, SUPER); run(c, 200)
+    // 雪崩要有份量，但不能一次打掉半條命以上
+    const lost = HP - c.fighters[1].hp
+    expect(lost).toBeGreaterThan(120); expect(lost).toBeLessThan(HP / 2)
+  })
+  it('震地要蹲防，也可以跳開', () => {
+    const quake = (guard: number) => run(ready('sesame', 'mochi', 150), 40, SPECIAL | DOWN, guard)
+    expect(quake(RIGHT | DOWN)).toContain('block1')
+    expect(quake(RIGHT)).toContain('hit1')
+    const s = ready('sesame', 'mochi', 150); run(s, 6, 0, UP)
+    expect(run(s, 26, SPECIAL | DOWN, 0)).not.toContain('hit1')
+  })
+  it('一次撒三顆瓜子，落地前不能再撒', () => {
+    const s = ready('sesame', 'mochi', 700); run(s, 16, SPECIAL)
+    expect(s.projectiles.map(p => p.kind)).toEqual(['spray', 'spray', 'spray'])
+    expect(new Set(s.projectiles.map(p => p.vx)).size).toBe(3)
+  })
+  it('魔王血量下一回合還在，不指定就是角色本來的血量', () => {
+    const s = createMatch('mochi', 'sesame', 1, 1250)
+    expect(s.fighters[1]).toMatchObject({ hp: 1250, maxHp: 1250 })
+    expect(s.fighters[0].maxHp).toBe(HP)
+    while (s.phase !== 'fight') step(s, 0, 0)
+    s.fighters[1].hp = 0; step(s, 0, 0)
+    while (s.round === 1) step(s, 0, 0)
+    expect(s.fighters[1]).toMatchObject({ hp: 1250, maxHp: 1250 })
+    expect(createMatch('mochi', 'sesame', 1).fighters[1].hp).toBe(HP5)
   })
 })

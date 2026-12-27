@@ -24,6 +24,8 @@ export interface Fighter {
   x: number; y: number; vx: number; vy: number
   facing: 1 | -1
   hp: number
+  /** 滿血時的數值；魔王會比角色本來的多 */
+  maxHp: number
   meter: number
   state: FState
   frame: number
@@ -75,20 +77,21 @@ export interface MatchState {
   events: GameEvent[]
 }
 
-export function newFighter(char: CharId, side: 0 | 1, meter = 0): Fighter {
+export function newFighter(char: CharId, side: 0 | 1, meter = 0, hp = CHARS[char].hp): Fighter {
   return {
     char, x: STAGE_W / 2 + (side ? 170 : -170), y: 0, vx: 0, vy: 0, facing: side ? -1 : 1,
-    hp: CHARS[char].hp, meter, state: 'idle', frame: 0, move: null, moveHit: 0, hitMask: 0, stun: 0,
+    hp, maxHp: hp, meter, state: 'idle', frame: 0, move: null, moveHit: 0, hitMask: 0, stun: 0,
     crouching: false, combo: 0, juggle: 0, invuln: 0, noThrow: 0, jumpDir: 0, thrownDmg: 0,
     hist: [], cmd: null, cmdT: 0,
   }
 }
 
-export function createMatch(p1: CharId, p2: CharId, seed: number): MatchState {
+/** hp2 可以指定第二位的血量，闖關的魔王用 */
+export function createMatch(p1: CharId, p2: CharId, seed: number, hp2?: number): MatchState {
   return {
     frame: 0, rng: seed | 0, phase: 'intro', phaseT: INTRO_FRAMES, clock: ROUND_FRAMES, round: 1,
     wins: [0, 0], roundWinner: null, matchWinner: null,
-    fighters: [newFighter(p1, 0), newFighter(p2, 1)],
+    fighters: [newFighter(p1, 0), newFighter(p2, 1, 0, hp2)],
     projectiles: [], nextId: 1, hitstop: 0, freeze: 0, events: [],
   }
 }

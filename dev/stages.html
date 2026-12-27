@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="zh-Hant">
+<meta charset="utf-8">
+<title>場景預覽</title>
+<style>body{margin:0;background:#222}canvas{display:block;width:100%;image-rendering:pixelated;margin-bottom:4px}</style>
+<script type="module">
+// ?ids=tubes,sill&chars=flash,sesame 可以挑場景與角色
+import { drawStage, FLOOR, STAGE_NAMES } from '/src/render/stage.ts'
+import { bake } from '/src/pixel/anim.ts'
+import { LOOPS } from '/src/pixel/clips.ts'
+import { stampHamster } from '/src/render/scene.ts'
+const q = new URLSearchParams(location.search), chars = (q.get('chars') ?? 'flash,sesame').split(',')
+const views = (q.get('ids')?.split(',') ?? Object.keys(STAGE_NAMES)).map(id => { const cv = document.createElement('canvas'); cv.width = 600; cv.height = 270; document.body.append(cv); return [id, cv.getContext('2d')] })
+let t = +(q.get('t') ?? 0)
+window.spent = {}
+const frame = () => {
+  t++
+  for (const [id, c] of views) {
+    const s = performance.now(); drawStage(c, id, 75, 600, t); window.spent[id] = performance.now() - s
+    chars.forEach((ch, i) => stampHamster(c, bake(ch, LOOPS.idle.frames[(t >> 3) % LOOPS.idle.frames.length]), 210 + i * 170, FLOOR, i ? -1 : 1))
+  }
+  requestAnimationFrame(frame)
+}
+frame()
+</script>

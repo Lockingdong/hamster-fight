@@ -1,4 +1,4 @@
-import { Cpu, type Difficulty } from '../ai/cpu'
+import { Cpu, type Skill } from '../ai/cpu'
 import { playEvents } from '../audio/sfx'
 import type { CharId } from '../fighters'
 import { Hud } from '../render/hud'
@@ -8,7 +8,9 @@ import { createMatch, type MatchState } from '../sim/state'
 import { step } from '../sim/step'
 
 export interface FightOpts {
-  p1: CharId; p2: CharId; stage: StageId; level: Difficulty; seed: number
+  p1: CharId; p2: CharId; stage: StageId; level: Skill; seed: number
+  /** 對手的血量，不給就照角色本來的 */
+  hp2?: number
   /** 雙方都由電腦操作，用在標題畫面背景 */
   demo?: boolean
   debug?: boolean
@@ -25,7 +27,7 @@ export class Fight {
   private slow = 0
 
   constructor(readonly o: FightOpts) {
-    this.s = createMatch(o.p1, o.p2, o.seed)
+    this.s = createMatch(o.p1, o.p2, o.seed, o.hp2)
     this.cpus = [o.demo ? new Cpu(0, 'normal', o.seed + 1) : null, new Cpu(1, o.level, o.seed + 2)]
     this.scene = new Scene(this.s, o.stage, o.debug)
   }

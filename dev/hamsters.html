@@ -15,7 +15,7 @@
 </style>
 <header></header><main></main>
 <script type="module">
-import { CHARS, CHAR_IDS } from '/src/fighters/index.ts'
+import { CHARS } from '/src/fighters/index.ts'
 import { bake, activeSpan } from '/src/pixel/anim.ts'
 import { CLIPS, LOOPS } from '/src/pixel/clips.ts'
 import { stampHamster } from '/src/render/scene.ts'
@@ -48,7 +48,7 @@ function draw(v) {
 const button = (label, on, fn) => { const b = document.createElement('button'); b.textContent = label; b.setAttribute('aria-pressed', on); b.onclick = () => { fn(); bar() }; head.append(b) }
 function bar() {
   head.innerHTML = ''
-  for (const id of CHAR_IDS) button(CHARS[id].name, who === id, () => { who = id; build() })
+  for (const id of Object.keys(CHARS)) button(CHARS[id].name, who === id, () => { who = id; build() })
   for (const [n, s] of [['正常速度', 1], ['四分之一速', 0.25], ['暫停', 0]]) button(n, speed === s, () => { speed = s })
   button('下一格', false, () => { speed = 0; for (const v of views) { const n = (at(v) + 1) % v.frames.length; v.t = v.frames.slice(0, n).reduce((x, f) => x + f[1], 0); draw(v) } })
 }

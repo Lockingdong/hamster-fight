@@ -12,6 +12,24 @@ const PEANUT = [
   ['..oooo.....', '.ohhcco....', '.occeco....', '.occcfo....', '..oceco....', '...occho...', '..ofccchoo.', '..occecccho', '..ofccceco.', '...ofecceo.', '....offfo..', '.....ooo...'],
 ]
 const NUT = ['.......oo.......', '......obbo......', '...oooobboooo...', '..obbabbabbabo..', '.obabbabbabbabo.', '.oabbabbabbabao.', 'oaaaaaaaaaaaaaao', '.oooooooooooooo.', '.ohhcccccccceeo.', '.ohhccccccceefo.', '.ohccccccccceeo.', '..occccccceefo..', '..oecccccceeffo.'.slice(0, 15), '...oecccceffo...', '....offeeffo....', '......oooo......']
+/** 旋轉的瓜子：半長 L、半寬 W，轉一圈分 12 格，第一次用到時畫好 */
+const spun = new Map<number, HTMLCanvasElement[]>()
+export function spinSeed(c: Ctx, x: number, y: number, L: number, W: number, turn: number) {
+  let f = spun.get(L)
+  if (!f) spun.set(L, f = Array.from({ length: 12 }, (_, k) => {
+    const cv = document.createElement('canvas'), n = cv.width = cv.height = L * 2 + 5, m = L + 2, g = cv.getContext('2d')!, co = Math.cos(k * Math.PI / 6), si = Math.sin(k * Math.PI / 6)
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+      const u = ((i - m) * co + (j - m) * si) / L, v = (-(i - m) * si + (j - m) * co) / W, w = Math.sqrt(Math.max(0, 1 - u * u)) * (1 - u * 0.22)
+      // 殼是深色，三條白紋順著長邊，最外圈描邊
+      if (Math.abs(u) > 1.08 || Math.abs(v) > w + 1 / W) continue
+      const s = w ? v / w : 9
+      rect(g, i, j, 1, 1, Math.abs(v) > w || Math.abs(u) > 0.96 ? K.o : [-0.62, 0, 0.62].some(q => Math.abs(s - q) < 0.17) && Math.abs(u) < 0.8 ? K.w : s < -0.2 ? K.s : K.d)
+    }
+    return cv
+  }))
+  const cv = f[((turn % 12) + 12) % 12]
+  c.drawImage(cv, Math.round(x - cv.width / 2), Math.round(y - cv.height / 2))
+}
 const HEAP = ['..............ooo..............', '......ooooo..ohhco.ooo.........', '....oohhccoooccccoohhcoo.......', '..oohccecccccceccccceccceoo....', '.ohhccchhcceccchhccccchhcccoo..', '.occceccccccccceccceccccceccfo.', 'ohcccchhccecchhcccccchhccccceeo', 'occeccccccccccccceccccccecccffo', 'offeefffeeffeefffeefffeeffeefff'.slice(0, 31)]
 
 /** 向日葵瓜子：介面的勝場標記也用它 */
@@ -29,6 +47,12 @@ export function drawProjectile(c: Ctx, kind: ProjId, x: number, y: number, age: 
     }
     art(c, x, y + (age >> 2) % 2, big ? BIG_SEED : SEED, K, dir < 0)
   } else if (kind === 'peanut') art(c, x, y, PEANUT[(age >> 2) % 4], NUT_KEY, dir < 0)
+  else if (kind === 'spray') spinSeed(c, x, y, 8, 5, dir * (age >> 1))
+  else if (kind === 'drop') {
+    // 往下掉的拖尾
+    for (const [dx, len] of [[-5, 14], [0, 24], [5, 18]]) for (let i = 0; i < len; i += 2) rect(c, q(x) + dx, q(y) - 10 - i, 2, 2, i < len * 0.35 ? '#fff3c4' : i < len * 0.7 ? '#ffd76a' : '#ffb03a')
+    spinSeed(c, x, y, 11, 7, age >> 2)
+  }
   else if (kind === 'nut') art(c, x, y, NUT, NUT_KEY, (age >> 3) % 2 > 0)
   else {
     // 陷阱：一堆木屑，從地面冒出來；還沒生效時顏色較淡

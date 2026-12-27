@@ -27,7 +27,7 @@ export function stampHamster(c: Ctx, b: Baked, x: number, y: number, facing: num
 
 /** 整張塗成單一顏色，用在殘影與受擊閃白 */
 const tints = new WeakMap<HTMLCanvasElement, Map<string, HTMLCanvasElement>>()
-function tint(b: Baked, col: string): Baked {
+export function tint(b: Baked, col: string): Baked {
   let m = tints.get(b.img)
   if (!m) tints.set(b.img, m = new Map())
   let cv = m.get(col)
@@ -128,7 +128,7 @@ export class Scene {
   private proj(c: Ctx, p: MatchState['projectiles'][number]) { drawProjectile(c, p.kind, p.x / PX, FLOOR - p.y / PX, p.age, p.vx) }
 
   private actor(c: Ctx, s: MatchState, f: Fighter, a: Actor) {
-    const ghost = { mochi: '#ffb35a', flash: '#5fa8ee', daifuku: '#b58ae0', pepper: '#8fdcb8' }[f.char]
+    const ghost = { mochi: '#ffb35a', flash: '#5fa8ee', daifuku: '#b58ae0', pepper: '#8fdcb8', sesame: '#d0506a' }[f.char]
     a.ghosts.forEach((g, k) => {
       c.globalAlpha = 0.14 + k * 0.09
       stampHamster(c, tint(bake(f.char, g.pose), ghost), g.x / PX, FLOOR - g.y / PX, g.facing)

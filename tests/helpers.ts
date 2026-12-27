@@ -1,5 +1,5 @@
 import type { CharId } from '../src/fighters'
-import { Cpu, type Difficulty } from '../src/ai/cpu'
+import { Cpu, type Skill } from '../src/ai/cpu'
 import { createMatch, type MatchState } from '../src/sim/state'
 import { step } from '../src/sim/step'
 
@@ -19,8 +19,8 @@ export function run(s: MatchState, n: number, a = 0, b = 0) {
   }
   return seen
 }
-export function playMatch(a: CharId, b: CharId, seed: number, la: Difficulty = 'hard', lb: Difficulty = 'hard') {
-  const s = createMatch(a, b, seed)
+export function playMatch(a: CharId, b: CharId, seed: number, la: Skill = 'hard', lb: Skill = 'hard', hp2?: number) {
+  const s = createMatch(a, b, seed, hp2)
   const c0 = new Cpu(0, la, seed * 7 + 1), c1 = new Cpu(1, lb, seed * 13 + 5)
   let n = 0
   while (s.phase !== 'matchEnd' && n < 60 * 60 * 8) { const i = c0.next(s), j = c1.next(s); step(s, i, j); n++ }

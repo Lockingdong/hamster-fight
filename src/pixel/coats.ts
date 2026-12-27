@@ -7,7 +7,7 @@ export interface Coat {
   sock: Ramp
   /** 眼睛外圈的淺色毛，黑毛才看得到眼睛 */
   ring?: Ramp
-  gear: 'band' | 'scarf' | 'mawashi' | 'hat'
+  gear: 'band' | 'scarf' | 'mawashi' | 'hat' | 'crown'
   cloth: Ramp
   /** 整體大小與身體胖瘦 */
   size: number; wide: number
@@ -17,6 +17,8 @@ export interface Coat {
   locks?: boolean
   /** 白底深斑、深色臉白鼻樑 */
   dapple?: boolean
+  /** 皺著眉頭的兇臉 */
+  brow?: boolean
 }
 
 const PINK = ramp('#a9574f', '#d5837a', '#efab9f', '#fbd3c8')
@@ -58,5 +60,14 @@ export const COATS: Record<CharId, Coat> = {
     ring: ramp('#82604a', '#9b775c'),
     ear: ramp('#2b2220', '#3f3431', '#564844', '#6f5f58', '#8d7b71'), skin: PINK,
     gear: 'hat', cloth: ramp('#8e9ab0', '#b9c3d3', '#dbe2ec', '#f2f5f9', '#ffffff'), size: 0.97, wide: 0.97, dapple: true,
+  },
+  sesame: {
+    fur: ramp('#3a404e', '#535b6b', '#6f7889', '#8d96a6', '#abb3c0', '#c8ced8', '#e4e8ee'),
+    back: ramp('#2c313d', '#424959', '#5a6273', '#757e8f', '#929baa', '#b0b7c4', '#d0d5de'),
+    belly: ramp('#7d8290', '#a3a8b4', '#c4c8d0', '#dcdfe5', '#edeff2', '#f8f9fa', '#ffffff'),
+    sock: ramp('#7d8290', '#a3a8b4', '#c4c8d0', '#dcdfe5', '#edeff2', '#f8f9fa', '#ffffff'),
+    mark: ramp('#2c313d', '#424959', '#5a6273'),
+    ear: ramp('#23252e', '#363944', '#4d515e', '#686d7b', '#878c99'), skin: PINK,
+    gear: 'crown', cloth: ramp('#3d0a18', '#651226', '#8f1d33', '#bd3345'), size: 1.2, wide: 1.06, brow: true,
   },
 }

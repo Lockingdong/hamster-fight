@@ -303,4 +303,42 @@ export const CLIPS: Record<PoseId, Clip> = {
     ],
     rec: [stand],
   },
+  // 鼓滿頰囊，用力把瓜子撒出去
+  scatter: {
+    wind: [
+      up({ rump: [-3, -15.5, 21.5, 13.5], chest: [-6, -30, 17.5, 12], head: [-7, -45], tilt: -0.2, turn: 0.45, puff: 0.9, handN: [-12, -34], handF: [2, -38], eye: 'shut', ears: 0.4 }),
+      up({ rump: [-5, -15.2, 22, 13.3], chest: [-9, -29.5, 18, 12], head: [-11, -44], tilt: -0.3, turn: 0.45, puff: 1.6, handN: [-18, -38], handF: [-1, -44], footF: [12, -4], eye: 'shut', ears: 0.8 }),
+    ],
+    hit: [up({ rump: [4, -16.2, 21, 13.8], chest: [11, -30, 17.2, 12], head: [17, -43], tilt: 0.08, turn: 0.95, puff: 0.3, handN: [16, -28], handF: [33, -27], footF: [20, -1], mouth: 'bite', ears: 1, gust: 1, wind: 2, fx: 'spit' })],
+    rec: [
+      up({ rump: [3, -16, 21, 13.8], chest: [8, -30, 17.2, 12], head: [12, -43], tilt: 0.14, turn: 0.85, handN: [12, -26], handF: [28, -30], footF: [18, -1], mouth: 'open', ears: 0.6, gust: 0.6, wind: 3 }),
+      up({ rump: [1, -16.2, 20.8, 13.9], chest: [3, -31, 17, 12], head: [5, -45.5], turn: 0.65, handN: [2, -27], handF: [12, -28], wind: 4 }),
+    ],
+  },
+  // 抬高一隻腳，重重踩下去
+  stomp: {
+    loop: 3,
+    wind: [
+      up({ rump: [-3, -17.5, 20.5, 14.5], chest: [-5, -33, 17, 12.5], head: [-5, -48], tilt: -0.14, handN: [-14, -40], handF: [9, -44], footF: [14, -8], wind: 1 }),
+      up({ rump: [-6, -21, 20, 15], chest: [-9, -37, 16.8, 12.8], head: [-9, -52], tilt: -0.26, handN: [-20, -48], handF: [9, -40], footN: [-9, -2], footF: [17, -17], mouth: 'open', ears: 0.5, wind: 2 }),
+    ],
+    hit: [
+      up({ rump: [3, -12.5, 23, 11.6], chest: [6, -23.5, 19, 11], head: [11, -35], tilt: 0.26, turn: 0.7, handN: [-10, -26], handF: [26, -24], footN: [-10, 0], footF: [21, 0], mouth: 'bite', ears: 1, wind: 4, gust: 0.4, fx: 'quake' }),
+      up({ rump: [3, -13, 22.6, 12], chest: [6, -24.5, 18.6, 11.2], head: [10, -36.5], tilt: 0.2, turn: 0.7, handN: [-9, -25], handF: [25, -23], footN: [-10, 0], footF: [21, 0], mouth: 'bite', ears: 0.8, wind: 5, gust: 0.3, fx: 'quake2' }),
+    ],
+    rec: [
+      up({ rump: [2, -14, 22, 12.6], chest: [4, -26.5, 18, 11.5], head: [7, -39], tilt: 0.14, turn: 0.6, handN: [0, -21], handF: [16, -21], footF: [17, 0], eye: 'shut', ears: 0.4, wind: 6 }),
+      stand,
+    ],
+  },
+  // 張開雙手，命令瓜子山倒下來
+  avalanche: {
+    loop: 6,
+    wind: [up({ rump: [-1, -14.5, 21.8, 13], chest: [-1, -27.5, 18, 11.6], head: [0, -41], tilt: 0.12, handN: [2, -22], handF: [11, -23], eye: 'shut', ears: 0.6 })],
+    hit: [
+      up({ cheer: true, rump: [-0.5, -17.2, 20, 14.4], chest: [0, -34, 16.8, 12.4], head: [1, -49], tilt: -0.2, turn: 0.35, handN: [-27, -52], handF: [23, -55], mouth: 'bite', ears: 0.4, wind: 1, gust: 0.7 }),
+      up({ cheer: true, rump: [-0.5, -17.8, 19.8, 14.6], chest: [0, -35, 16.6, 12.6], head: [1, -50.5], tilt: -0.26, turn: 0.35, handN: [-26, -57], handF: [22, -60], footN: [-8, -1], footF: [12, -2], mouth: 'bite', ears: 0.4, wind: 3, gust: 0.9 }),
+    ],
+    rec: [stand],
+  },
 }

@@ -1,5 +1,5 @@
-export type CharId = 'mochi' | 'flash' | 'daifuku' | 'pepper'
-export type ProjId = 'seed' | 'superSeed' | 'peanut' | 'trap' | 'nut'
+export type CharId = 'mochi' | 'flash' | 'daifuku' | 'pepper' | 'sesame'
+export type ProjId = 'seed' | 'superSeed' | 'peanut' | 'trap' | 'nut' | 'spray' | 'drop'
 /** mid：站蹲都能防；low：要蹲防；high：要站防 */
 export type Level = 'mid' | 'low' | 'high'
 
@@ -34,6 +34,7 @@ export type PoseId =
   | 'punch' | 'kick' | 'lowpunch' | 'sweep' | 'airpunch' | 'airkick' | 'throw'
   | 'cast' | 'uppercut' | 'lunge' | 'spin' | 'roll' | 'grab' | 'lob' | 'place'
   | 'barrage' | 'flurry' | 'giant' | 'rain'
+  | 'scatter' | 'stomp' | 'avalanche'
 
 export interface Move {
   name: string
@@ -52,6 +53,8 @@ export interface Move {
   stopOnHit?: boolean
   /** 受擊框變矮 */
   low?: boolean
+  /** 第幾格踩到地面，畫面會震一下 */
+  quake?: number
   airOk?: boolean
 }
 
