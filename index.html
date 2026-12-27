@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+    <title>倉鼠快打｜免費線上倉鼠格鬥遊戲，手機電腦都能玩</title>
+    <meta name="description" content="%DESC%" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="倉鼠快打" />
+    <meta property="og:locale" content="zh_TW" />
+    <meta property="og:title" content="倉鼠快打｜像素風倉鼠格鬥遊戲" />
+    <meta property="og:description" content="%DESC%" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#2b1710" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="倉鼠快打" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+  </head>
+  <body>
+    <canvas id="game"></canvas>
+    <div id="touch" hidden></div>
+    <!-- 遊戲載入前先顯示的內容，載入後會換成標題畫面 -->
+    <div id="ui"><div class="boot"><h1>倉鼠快打</h1><p>%DESC%</p><p><a href="./guide.html">看角色介紹與操作方式</a></p><noscript><p>這個遊戲需要開啟 JavaScript 才能玩。</p></noscript></div></div>
+    <div id="rotate" role="alert"><div class="phone"></div><p>請把手機轉成橫向</p></div>
+    <div id="safe"></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="zh-Hant">
+<meta charset="utf-8">
+<title>分享圖與圖示</title>
+<style>
+  body { margin: 0; padding: 20px; background: #2b1710; color: #fff3d9; font: 700 16px "PingFang TC", "Noto Sans TC", sans-serif; }
+  figure { margin: 0 0 20px; display: inline-block; margin-right: 16px; vertical-align: top; } canvas { display: block; max-width: 600px; } a { color: #ffc52e; }
+</style>
+<p>按檔名就會下載，放進 public/ 取代舊圖。</p><main></main>
+<script type="module">
+import { CHAR_IDS } from '/src/fighters/index.ts'
+import { bake } from '/src/pixel/anim.ts'
+import { LOOPS } from '/src/pixel/clips.ts'
+import { text } from '/src/render/px.ts'
+import { stampHamster } from '/src/render/scene.ts'
+import { drawStage, FLOOR } from '/src/render/stage.ts'
+const BG = { mochi: '#e8794f', flash: '#6fa3d8', daifuku: '#a684cf', pepper: '#6fb59a' }
+/** 用低解析畫好，再整數倍放大 */
+function make(file, w, h, z, paint) {
+  const low = document.createElement('canvas'); low.width = w; low.height = h
+  paint(low.getContext('2d'))
+  const cv = document.createElement('canvas'); cv.width = w * z; cv.height = h * z; cv.dataset.file = file
+  const c = cv.getContext('2d'); c.imageSmoothingEnabled = false; c.drawImage(low, 0, 0, w * z, h * z)
+  const f = document.createElement('figure'), a = document.createElement('a')
+  a.textContent = `${file}（${cv.width}×${cv.height}）`; a.download = file.split('/').pop(); a.href = cv.toDataURL('image/png')
+  f.append(cv, a); document.querySelector('main').append(f)
+}
+make('share.png', 400, 210, 3, c => {
+  c.translate(0, -44)
+  drawStage(c, 'dojo', 175, 400, 0)
+  c.fillStyle = 'rgba(28,10,30,.34)'; c.fillRect(0, 44, 400, 82)
+  for (const [dy, fill, edge, bright] of [[5, '#8f2417', '#2b1710', null], [4, '#8f2417', '#8f2417', null], [2, '#d5402a', '#d5402a', null], [0, '#ffb01e', '#2b1710', '#fff2a0']])
+    [...'倉鼠快打'].forEach((ch, i) => text(c, ch, 200 + (i - 1.5) * 56, 88 + dy + (i % 2 ? -3 : 1), 54, { fill, edge, bright, align: 'center' }))
+  ;[['daifuku', 62, 1, 'idle'], ['mochi', 152, 1, 'win'], ['flash', 250, -1, 'idle'], ['pepper', 338, -1, 'win']].forEach(([id, x, face, pose]) => {
+    c.globalAlpha = 0.34; c.fillStyle = '#32160a'; c.fillRect(x - 24, FLOOR, 48, 3); c.globalAlpha = 1
+    stampHamster(c, bake(id, LOOPS[pose].frames[pose === 'win' ? 1 : 0]), x, FLOOR, face)
+  })
+})
+const face = (w) => c => { c.fillStyle = '#ffc52e'; c.fillRect(0, 0, w, w); stampHamster(c, bake('mochi', LOOPS.idle.frames[0]), Math.round(w / 2) - 1, 74, 1) }
+make('icon-512.png', 64, 64, 8, face(64))
+make('icon-192.png', 64, 64, 3, face(64))
+make('apple-touch-icon.png', 60, 60, 3, face(60))
+for (const id of CHAR_IDS) make(`hamsters/${id}.png`, 88, 88, 4, c => {
+  c.fillStyle = BG[id]; c.fillRect(0, 0, 88, 88); c.fillStyle = 'rgba(43,23,16,.3)'; c.fillRect(20, 81, 48, 3)
+  stampHamster(c, bake(id, LOOPS.idle.frames[0]), 44, 82, 1)
+})
+</script>
+</html>

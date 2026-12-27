@@ -1,0 +1,30 @@
+<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><title>招式總覽（開發用）</title>
+<style>body{margin:0;background:#ddd}canvas{image-rendering:pixelated;width:100%}</style><canvas id="c"></canvas>
+<script type="module">
+import { CHARS, CHAR_IDS } from '/src/fighters/index.ts'
+import { createMatch } from '/src/sim/state.ts'
+import { step } from '/src/sim/step.ts'
+import { Scene } from '/src/render/scene.ts'
+import { text } from '/src/render/px.ts'
+// 每格是一招的有效瞬間，網址加 ?box 顯示判定框，?c=mochi 只看一隻
+const L=16,H=32,S=64,U=128,D=2,UP=1,R=8
+const list=[['stL',L],['stH',H],['crL',L|D],['crH',H|D],['airL',L,1],['airH',H,1],['throw',H|R],['spA',S],['spB',S|D],['super',U]]
+const q=new URLSearchParams(location.search), ids=(q.get('c')??CHAR_IDS.join()).split(',')
+const cw=170,ch=140,cv=document.getElementById('c');cv.width=cw*5;cv.height=ch*2*ids.length
+const g=cv.getContext('2d')
+ids.forEach((id,r)=>list.forEach(([m,b,air],k)=>{
+  const s=createMatch(id,'mochi',5);s.phase='fight';const sc=new Scene(s,'kitchen',q.has('box'))
+  const dist=m==='throw'||m==='spB'?95:130
+  s.fighters[0].x=690;s.fighters[1].x=690+dist;s.fighters[0].meter=1000
+  const go=(n,x)=>{for(let i=0;i<n;i++){step(s,x,0);sc.update(s)}}
+  if(air)go(22,UP)
+  go(2,b);while(s.freeze)go(1,0)
+  const mv=CHARS[id].moves[m],from=mv.hits[0]?.from??mv.spawn?.[0].at??mv.grab.at
+  const want=from+(m==='super'?14:1);let n=0
+  while(s.fighters[0].state==='attack'&&s.fighters[0].frame<want&&n++<90)go(1,0)
+  const t=document.createElement('canvas');t.width=480;t.height=270;sc.fx.shake=0;sc.cam=375;sc.draw(t.getContext('2d'),s,480)
+  const x=(k%5)*cw,y=(r*2+(k/5|0))*ch
+  g.drawImage(t,170,104,cw-2,ch-2,x,y,cw-2,ch-2);text(g,mv.name,x+4,y+10,13)
+}))
+document.title='ready'
+</script></html>

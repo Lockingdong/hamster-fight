@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="zh-Hant">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>倉鼠動作預覽</title>
+<style>
+  body { margin: 0; padding: 20px; background: #2b1710; color: #fff3d9; font: 700 16px "PingFang TC", "Noto Sans TC", sans-serif; }
+  header { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 16px; }
+  button { font: inherit; min-height: 44px; padding: 0 16px; border: 2px solid #fff3d9; background: none; color: inherit; cursor: pointer; }
+  button[aria-pressed=true] { background: #ffc52e; border-color: #ffc52e; color: #2b1710; }
+  main { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
+  figure { margin: 0; background: #a4cbc3; }
+  canvas { display: block; width: 100%; image-rendering: pixelated; }
+  figcaption { background: #48291c; padding: 8px 12px; display: flex; justify-content: space-between; }
+</style>
+<header></header><main></main>
+<script type="module">
+import { CHARS, CHAR_IDS } from '/src/fighters/index.ts'
+import { bake, activeSpan } from '/src/pixel/anim.ts'
+import { CLIPS, LOOPS } from '/src/pixel/clips.ts'
+import { stampHamster } from '/src/render/scene.ts'
+const W = 184, H = 132, OX = 80, OY = 122
+const NAMES = { idle: '站立', walk: '走路', crouch: '蹲下', dash: '衝刺', hurt: '受擊', win: '獲勝', lose: '落敗', lying: '倒地', getup: '起身' }
+let who = 'mochi', speed = 1, views = []
+const head = document.querySelector('header'), main = document.querySelector('main')
+/** 一般動作照播放速度，招式照實際判定時段排格 */
+function build() {
+  const list = Object.entries(NAMES).map(([k, name]) => ({ name, frames: LOOPS[k].frames.map(p => [p, LOOPS[k].t]) }))
+  for (const m of Object.values(CHARS[who].moves)) {
+    const c = CLIPS[m.pose], [a, b] = activeSpan(m), spread = (f, len) => f.map(p => [p, Math.max(1, len / f.length)])
+    const hit = c.loop ? Array.from({ length: Math.ceil((b - a + 1) / c.loop) }, (_, i) => [c.hit[i % c.hit.length], c.loop]) : spread(c.hit, b - a + 1)
+    list.push({ name: m.name, frames: [...spread(c.wind, a - 1), ...hit, ...spread(c.rec, Math.min(m.total - b, 30)), [LOOPS.idle.frames[0], 30]] })
+  }
+  main.innerHTML = ''
+  views = list.map(v => {
+    const f = document.createElement('figure')
+    f.innerHTML = `<canvas width="${W}" height="${H}"></canvas><figcaption><span>${v.name}</span><span></span></figcaption>`
+    main.append(f)
+    return { ...v, t: 0, total: v.frames.reduce((n, x) => n + x[1], 0), c: f.querySelector('canvas').getContext('2d'), label: f.querySelectorAll('span')[1] }
+  })
+}
+const at = v => { let t = v.t; for (let i = 0; i < v.frames.length; i++) { if (t < v.frames[i][1]) return i; t -= v.frames[i][1] } return 0 }
+function draw(v) {
+  const i = at(v), c = v.c
+  c.fillStyle = '#a4cbc3'; c.fillRect(0, 0, W, H); c.fillStyle = '#96694a'; c.fillRect(0, OY + 1, W, H)
+  stampHamster(c, bake(who, v.frames[i][0]), OX, OY, 1); v.label.textContent = `${i + 1} / ${v.frames.length}`
+}
+const button = (label, on, fn) => { const b = document.createElement('button'); b.textContent = label; b.setAttribute('aria-pressed', on); b.onclick = () => { fn(); bar() }; head.append(b) }
+function bar() {
+  head.innerHTML = ''
+  for (const id of CHAR_IDS) button(CHARS[id].name, who === id, () => { who = id; build() })
+  for (const [n, s] of [['正常速度', 1], ['四分之一速', 0.25], ['暫停', 0]]) button(n, speed === s, () => { speed = s })
+  button('下一格', false, () => { speed = 0; for (const v of views) { const n = (at(v) + 1) % v.frames.length; v.t = v.frames.slice(0, n).reduce((x, f) => x + f[1], 0); draw(v) } })
+}
+let last = performance.now()
+function loop(now) { const dt = Math.min(100, now - last); last = now; for (const v of views) { v.t = (v.t + dt * 0.06 * speed) % v.total; if (speed) draw(v) } requestAnimationFrame(loop) }
+build(); bar(); views.forEach(draw); requestAnimationFrame(loop)
+</script>
+</html>
