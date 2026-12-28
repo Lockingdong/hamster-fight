@@ -75,6 +75,12 @@ function logo(cv: HTMLCanvasElement) {
 
 // ---- 各個畫面 ----
 
+/** 右上角選單裡的社群連結，只放圖示 */
+const LINKS = [
+  ['youtube', 'YouTube', 'https://www.youtube.com/@tung_li_23'],
+  ['threads', 'Threads', 'https://www.threads.com/@tung_li_23'],
+] as const
+
 export interface TitleActions { ids: CharId[]; story: () => void; resume: (() => void) | null; free: () => void }
 /** resume 有值時代表有打到一半的闖關 */
 export function showTitle(touch: boolean, act: TitleActions) {
@@ -82,7 +88,7 @@ export function showTitle(touch: boolean, act: TitleActions) {
     <h1 aria-label="鼠巴拉戲"><canvas>鼠巴拉戲</canvas></h1>
     <div class="row">${act.resume ? '<button class="btn main" data-resume>繼續闖關</button>' : ''}<button class="btn ${act.resume ? '' : 'main'}" data-story>${act.resume ? '重新闖關' : '闖關模式'}</button><button class="btn" data-free>自由對戰</button></div>
     <div class="corner"><button class="btn" data-more aria-label="選單" aria-expanded="false" title="選單">${icon('menu')}</button>
-      <div class="drop" hidden><button class="btn" data-moves>${icon('help')}操作與招式</button><button class="btn" data-music></button><button class="btn" data-mute></button></div></div>
+      <div class="drop" hidden><button class="btn" data-moves>${icon('help')}操作與招式</button><button class="btn" data-music></button><button class="btn" data-mute></button><div class="links">${LINKS.map(([art, name, url]) => `<a class="btn" href="${url}" target="_blank" rel="noopener" aria-label="${name}" title="${name}">${icon(art)}</a>`).join('')}</div></div></div>
     <p class="hint">${touch ? '左邊拖曳移動，右邊按鈕攻擊' : '<kbd>方向鍵</kbd>移動 <kbd>J</kbd>輕 <kbd>K</kbd>重 <kbd>L</kbd>特殊'}</p></div>`)
   previews = []
   logo(el.querySelector('h1 canvas')!)

@@ -41,6 +41,8 @@ button:focus-visible, a.btn:focus-visible { outline: var(--p) solid #fff; outlin
 .corner > .btn[aria-expanded=true] { background: var(--sun); }
 .drop { position: absolute; top: calc(100% + 14px); right: 0; display: grid; gap: 10px; }
 .drop .btn { display: flex; align-items: center; gap: 8px; padding: 0 14px 0 10px; font-size: 16px; }
+.links { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.links .btn { justify-content: center; padding: 0; }
 .row { display: flex; gap: calc(var(--u) * 2.4); justify-content: center; flex-wrap: wrap; }
 .hint { color: var(--cream); font-weight: 700; font-size: clamp(13px, calc(var(--u) * 2.3), 18px); text-align: center; }
 kbd { font: inherit; background: var(--cream); color: var(--ink); padding: 1px 8px; margin: 0 2px; }
