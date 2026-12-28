@@ -29,7 +29,7 @@ export interface PixelPose {
   fx?: 'claw' | 'claw2' | 'rush' | 'spit' | 'slide' | 'spin' | 'quake' | 'quake2'
   /** 手擋在臉前面 */
   guard?: boolean
-  /** 雙手高舉歡呼：手臂打直往外伸，不貼著臉 */
+  /** 雙手高舉歡呼：手的左右位置跟著身體寬度算，handN、handF 只用到高度 */
   cheer?: boolean
   /** 不皺眉頭 */
   calm?: boolean
@@ -156,22 +156,32 @@ function drawFront(s: Sprite, p: PixelPose, k: Coat) {
   // 手臂：上臂和身體同一片毛，只露出小手
   const arm = (x0: number, y0: number, hand: V, r0: number, far: boolean) => {
     const ex = x0 + (hand[0] - x0) * 0.35, ey = Math.max(y0, hand[1]) + 1.5
-    const b: Blob[] = p.cheer ? Array.from({ length: 13 }, (_, i) => { const u = i / 12, r = 6.4 - 2.9 * u; return { x: x0 + (hand[0] - x0) * u, y: y0 + (hand[1] - y0) * u, rx: r, ry: r } })
+    // 舉手時由粗到細，中段往外鼓一點，像從肩膀往上抬
+    const side = Math.sign(hand[0] - x0)
+    const b: Blob[] = p.cheer ? Array.from({ length: 13 }, (_, i) => { const u = i / 12, r = r0 - (r0 - 3.6) * u; return { x: x0 + (hand[0] - x0) * u + side * 5 * u * (1 - u), y: y0 + (hand[1] - y0) * u + 5 * u * (1 - u), rx: r, ry: r } })
       : [{ x: x0, y: y0, rx: r0, ry: r0 }, { x: ex, y: ey, rx: r0 * 0.92, ry: r0 * 0.86 }, { x: (ex + hand[0]) / 2, y: (ey + hand[1]) / 2, rx: r0 * 0.7, ry: r0 * 0.62 }, { x: hand[0], y: hand[1], rx: 2.4, ry: 2.2 }]
-    s.shadow(b.map(q => ({ ...q, y: q.y + 1.8 })), [0.8, 0.7, 0.64])
+    // 舉手時手臂在身體外側，胸口不該有影子
+    if (!p.cheer) s.shadow(b.map(q => ({ ...q, y: q.y + 1.8 })), [0.8, 0.7, 0.64])
     s.mass(b, { ...soft, blend: p.cheer ? 1 : 2.5, flow: (x, y) => [y, x + 60], pick: (x, y) => (Math.hypot(x - hand[0], y - hand[1]) < 4.2 + rag(x, y) * 0.6 ? k.sock : k.dapple && far ? k.mark : far ? k.back : k.fur) })
     fingers(s, hand, k, far, p.cheer)
   }
   if (k.gear === 'mawashi') belt(s, k, rx + T * 3, ry, rw, (x, y) => [x - rx - T * 3, y - ry - 1], x => Math.abs(x - rx) < rw + 1.5)
   const arms = () => {
-  // 舉手時跟著身體胖瘦往外移，胖的才不會貼到臉
-  const out = p.cheer ? 1 + (k.wide - 1) * 0.3 : 1
-  arm(cx + cw - 4.6 - T * 2, cy - 0.5, [p.handF[0] * out + T * 7, p.handF[1]], 5.6 - T * 1.2, true)
-  arm(cx - cw + 5 + T * 5, cy - 1, [p.handN[0] * out + T * 7, p.handN[1]], 6.6, false)
+    if (p.cheer) {
+      // 肩膀在身體兩側、臉頰後面，手往斜上方舉；位置跟著身體胖瘦走，胖的才不會貼到臉
+      const mx = cx + T * 4, up = (d: number, hand: V, far: boolean) => arm(mx + d * (cw - 4.5), cy - ch * 0.35, [mx + d * (cw + 7), hand[1]], 6, far)
+      up(1, p.handF, true)
+      up(-1, p.handN, false)
+      return
+    }
+    arm(cx + cw - 4.6 - T * 2, cy - 0.5, [p.handF[0] + T * 7, p.handF[1]], 5.6 - T * 1.2, true)
+    arm(cx - cw + 5 + T * 5, cy - 1, [p.handN[0] + T * 7, p.handN[1]], 6.6, false)
   }
+  // 舉手時頭帶尾巴飄在手臂後面，才不會蓋住手
+  if (k.gear === 'band' && p.cheer) tails(s, at(-13, -4), p, k.cloth)
   if (!p.guard) arms()
 
-  if (k.gear === 'band') tails(s, at(-13, -4), p, k.cloth)
+  if (k.gear === 'band' && !p.cheer) tails(s, at(-13, -4), p, k.cloth)
   if (k.gear === 'scarf') {
     tails(s, at(-11, 10), p, k.cloth)
     const [nx, ny] = at(1.5 + T * 3, 10.5)
