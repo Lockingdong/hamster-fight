@@ -9,7 +9,7 @@ export const pepper: Character = {
     ...normals({ reach: 92, dmg: 0.95, slow: 0, throwDmg: 120 }),
     spA: {
       name: '花生拋擲', kind: 'special', pose: 'lob', total: 36, hits: [],
-      spawn: [{ at: 12, proj: 'peanut', x: 40, y: 92, vx: 6, vy: 9, fwd: 3.5 }],
+      spawn: [{ at: 12, proj: 'peanut', x: 40, y: 92, vx: 6, vy: 9, fwd: 3.5, chain: { vx: 9, vy: 0 } }],
     },
     spB: {
       name: '木屑陷阱', kind: 'special', pose: 'place', total: 36, hits: [],

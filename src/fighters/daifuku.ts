@@ -3,10 +3,10 @@ import type { Character } from './types'
 
 export const daifuku: Character = {
   id: 'daifuku', name: '大福', type: '力量', blurb: '又圓又重的相撲力士，動作慢，但抓到一次就很痛。',
-  hp: 1140, size: 1.2, walkF: 3.6, walkB: 2.5, dash: 8.5, jumpV: 16, airV: 4.2, range: 110,
+  hp: 1100, size: 1.2, walkF: 3.6, walkB: 2.5, dash: 8.5, jumpV: 16, airV: 4.2, range: 110,
   moveInfo: { spA: '縮成球滾過去，可穿過飛行道具', spB: '近距離抱摔，無法防禦', super: '變成巨大倉鼠跳起壓頂' },
   moves: {
-    ...normals({ reach: 102, dmg: 1.2, slow: 1, throwDmg: 150 }),
+    ...normals({ reach: 102, dmg: 1.07, slow: 1, throwDmg: 150 }),
     spA: {
       name: '滾球衝撞', kind: 'special', pose: 'roll', total: 54, stopOnHit: true, low: true, projInvuln: [4, 38],
       motion: [{ from: 12, to: 38, vx: 11.5 }],

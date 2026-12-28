@@ -47,7 +47,7 @@ export function recordInput(f: Fighter, bits: number, frozen: boolean): void {
 
   const edge = bits & ~prev
   const cmd = resolve(f, bits, edge)
-  if (cmd) { f.cmd = cmd; f.cmdT = BUFFER }
+  if (cmd) { f.cmd = cmd; f.cmdT = BUFFER; f.cmdLow = !!(bits & DOWN) }
 }
 
 function resolve(f: Fighter, bits: number, edge: number): Cmd | null {

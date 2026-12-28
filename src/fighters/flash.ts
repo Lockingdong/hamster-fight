@@ -8,10 +8,10 @@ const spinHit = (from: number, to: number, last: boolean): HitWindow => ({
 
 export const flash: Character = {
   id: 'flash', name: '閃電', type: '速度', blurb: '腳程最快的黑毛鼠，靠近身連打取勝，但很怕被抓到。',
-  hp: 920, size: 0.92, walkF: 5.2, walkB: 4, dash: 12, jumpV: 16.5, airV: 6, range: 120,
+  hp: 945, size: 0.92, walkF: 5.2, walkB: 4, dash: 12, jumpV: 16.5, airV: 6, range: 120,
   moveInfo: { spA: '貼地高速衝撞', spB: '縮成球旋轉，多段攻擊，空中也能用', super: '化為殘影連續攻擊' },
   moves: {
-    ...normals({ reach: 86, dmg: 0.9, slow: -1, throwDmg: 115 }),
+    ...normals({ reach: 86, dmg: 0.98, slow: -1, throwDmg: 115 }),
     spA: {
       name: '疾風突進', kind: 'special', pose: 'lunge', total: 40, stopOnHit: true,
       motion: [{ from: 9, to: 20, vx: 15 }],

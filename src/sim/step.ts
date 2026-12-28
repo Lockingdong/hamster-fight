@@ -9,11 +9,21 @@ import {
   type EventType, type Fighter, type FState, type MatchState,
 } from './state'
 
-const SCALING = [1, 1, 0.8, 0.7, 0.6, 0.5, 0.42, 0.35, 0.3]
+const SCALING = [1, 1, 0.8, 0.65, 0.5, 0.42, 0.36, 0.3, 0.28]
+/** 追打浮空的對手時，傷害至少從這一段的遞減算起，免得提早挑空比打完整套還痛 */
+const JUGGLE_SCALING = 4
 const RANK: Record<MoveKind, number> = { light: 1, heavy: 2, throw: 9, special: 3, super: 4 }
 const DOWN_STATES: FState[] = ['thrown', 'knockdown', 'getup', 'ko', 'win', 'lose']
+const reeling = (f: Fighter) => f.state === 'hitstun' || f.state === 'launched'
 const STUN_STATES: FState[] = ['hitstun', 'blockstun', 'launched', 'thrown']
-const MAX_JUGGLE = 3
+const MAX_JUGGLE = 5
+/** 一套連段最多接幾下輕攻擊 */
+const MAX_LIGHTS = 3
+/** 已經浮空的對手再被打，只會再浮一點點，夠接一招但不能一直挑空 */
+const RELAUNCH = 4
+/** 最後一下輕攻擊的硬直：夠接重攻擊，但不夠等收招後再接一下輕攻擊 */
+const LAST_LIGHT_STUN = 12
+const STEP_IN = 5
 /** 持續奔跑的速度，相對於衝刺的爆發 */
 const RUN = 0.85
 
@@ -181,9 +191,9 @@ function pickMove(s: MatchState, i: 0 | 1): MoveId | null {
     }
     case 'heavy':
       if (air) return 'airH'
-      if (d.d) return 'crH'
+      if (d.d || f.cmdLow) return 'crH'
       return d.f && canGrab(f, o, c.moves.throw.grab!.range) ? 'throw' : 'stH'
-    case 'light': return air ? 'airL' : d.d ? 'crL' : 'stL'
+    case 'light': return air ? 'airL' : d.d || f.cmdLow ? 'crL' : 'stL'
     default: return null
   }
 }
@@ -202,6 +212,10 @@ function startMove(s: MatchState, i: 0 | 1, id: MoveId) {
     if (o.x !== f.x) f.facing = o.x > f.x ? 1 : -1
     f.vx *= 0.4
   }
+  if (m.kind === 'light') f.lights = reeling(o) ? f.lights + 1 : 1
+  else if (!reeling(o)) f.lights = 0
+  // 連段中往前踏一小步，補回上一招推開的距離
+  if (f.y <= 0 && reeling(o) && (m.kind === 'light' || m.kind === 'heavy')) f.vx = STEP_IN * f.facing
   set(f, 'attack')
   f.move = id
   f.moveHit = 0
@@ -234,25 +248,27 @@ function updateAttack(s: MatchState, i: 0 | 1, o: Fighter) {
   for (const sp of m.spawn ?? []) {
     if (f.frame !== sp.at) continue
     const fwd = sp.fwd && dirOf(held(f), f.facing).f ? sp.fwd : 0
+    const chain = sp.chain && reeling(o) ? sp.chain : null
     const x = sp.overOpponent ? o.x + (rand(s) * 2 - 1) * sp.overOpponent : f.x + sp.x * f.facing
     s.projectiles.push({
       id: s.nextId++, owner: i, kind: sp.proj, x: clampX(x, 20), y: f.y + sp.y,
-      vx: (sp.vx + fwd) * f.facing, vy: sp.vy, age: 0,
+      vx: (chain ? chain.vx : sp.vx + fwd) * f.facing, vy: chain ? chain.vy : sp.vy, age: 0,
     })
     emit(s, 'shoot', i, x, sp.y)
   }
   if (f.frame === m.quake) emit(s, 'fall', i, f.x + f.facing * 60, 0, 2)
-  if (f.frame >= m.total && f.y <= 0) { set(f, 'idle'); ground(s, i) }
+  if (f.frame >= (f.moveHit === 1 ? m.hitTotal ?? m.total : m.total) && f.y <= 0) { set(f, 'idle'); ground(s, i) }
 }
 
-/** 打中（或被防）後可取消成更高階的招式；必殺技也可以蓋掉剛按出的輕／重攻擊。 */
+/** 打中（或被防）後可取消成更高階的招式；輕攻擊打中時還能再接輕攻擊；必殺技也可以蓋掉剛按出的輕／重攻擊。 */
 function tryCancel(s: MatchState, i: 0 | 1): boolean {
   const f = s.fighters[i], m = moveOf(f)!
   if (!f.cmd || s.phase !== 'fight') return false
   const id = pickMove(s, i)
   if (!id || id === 'throw') return false
   const next = CHARS[f.char].moves[id].kind, cur = RANK[m.kind]
-  if (cur >= RANK[next]) return false
+  const again = cur === 1 && next === 'light' && f.y <= 0 && f.moveHit === 1 && f.lights < MAX_LIGHTS
+  if (cur >= RANK[next] && !again) return false
   if (f.y > 0 && next !== 'special') return false
   const lastHit = m.hits.length ? m.hits[m.hits.length - 1].to : 0
   const early = next === 'super' && cur <= 2 && f.frame <= 5
@@ -374,7 +390,7 @@ function resolveHits(s: MatchState) {
     if (f.state === 'attack') {
       if (f.moveHit !== 1) f.moveHit = blocked ? 2 : 1
       // 對手貼牆時改由攻擊方後退，避免在角落無限連打
-      if (f.y <= 0 && f.vy <= 0 && (o.x <= WALL + 2 || o.x >= STAGE_W - WALL - 2)) f.vx = -f.facing * h.hit.kb
+      if (f.y <= 0 && f.vy <= 0 && (o.x <= WALL + 2 || o.x >= STAGE_W - WALL - 2)) f.vx = -f.facing * (blocked ? h.hit.kb : h.hit.hitKb ?? h.hit.kb)
     }
   }
   projectileHits(s)
@@ -407,19 +423,23 @@ function applyHit(
     return true
   }
   const crouched = o.state === 'crouch' || !!moveOf(o)?.low
-  if (o.state !== 'hitstun' && o.state !== 'launched') { o.combo = 0; o.juggle = 0 }
+  if (!reeling(o)) { o.combo = 0; o.juggle = 0 }
   const airborne = o.y > 0 || o.vy > 0 || o.state === 'launched'
+  const m = moveOf(f)
+  const juggled = o.state === 'launched'
+  const kb = h.hitKb ?? h.kb
   o.combo++
-  const dead = damage(s, di, h.dmg, SCALING[Math.min(o.combo - 1, SCALING.length - 1)], true)
+  const dead = damage(s, di, h.dmg, SCALING[Math.min(Math.max(o.combo - 1, juggled && f.move !== 'super' ? JUGGLE_SCALING : 0), SCALING.length - 1)], true)
   if (f.move !== 'super') gain(f, h.dmg * 0.9)
   if (dead || h.launch || airborne) {
     o.juggle++
-    launch(o, dir * (dead ? 7 : h.kb * 0.7), dead ? 10 : h.launch ?? 6)
+    launch(o, dir * (dead ? 7 : kb * 0.7), dead ? 10 : juggled && f.move !== 'super' ? RELAUNCH : h.launch ?? 6)
   } else {
     set(o, 'hitstun')
     o.crouching = crouched
     o.stun = Math.max(8, h.stun - (o.combo - 1))
-    o.vx = dir * h.kb
+    if (m?.kind === 'light' && f.lights >= MAX_LIGHTS) o.stun = Math.min(o.stun, LAST_LIGHT_STUN)
+    o.vx = dir * kb
   }
   s.hitstop = Math.max(s.hitstop, h.stop)
   emit(s, 'hit', di, x, y, h.dmg >= 200 ? 3 : h.stop >= 10 ? 2 : 1)

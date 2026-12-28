@@ -37,6 +37,8 @@ export interface Fighter {
   crouching: boolean
   combo: number
   juggle: number
+  /** 這套連段已經出了幾下輕攻擊 */
+  lights: number
   invuln: number
   noThrow: number
   jumpDir: number
@@ -44,6 +46,8 @@ export interface Fighter {
   hist: number[]
   cmd: Cmd | null
   cmdT: number
+  /** 按下指令當時有沒有按著下；命中停頓中提早放開也算數 */
+  cmdLow: boolean
 }
 
 export interface Projectile {
@@ -81,8 +85,8 @@ export function newFighter(char: CharId, side: 0 | 1, meter = 0, hp = CHARS[char
   return {
     char, x: STAGE_W / 2 + (side ? 170 : -170), y: 0, vx: 0, vy: 0, facing: side ? -1 : 1,
     hp, maxHp: hp, meter, state: 'idle', frame: 0, move: null, moveHit: 0, hitMask: 0, stun: 0,
-    crouching: false, combo: 0, juggle: 0, invuln: 0, noThrow: 0, jumpDir: 0, thrownDmg: 0,
-    hist: [], cmd: null, cmdT: 0,
+    crouching: false, combo: 0, juggle: 0, lights: 0, invuln: 0, noThrow: 0, jumpDir: 0, thrownDmg: 0,
+    hist: [], cmd: null, cmdT: 0, cmdLow: false,
   }
 }
 

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { CHARS } from '../src/fighters'
+import type { CharId } from '../src/fighters'
 import { overlap } from '../src/sim/collision'
 import { clean, DOWN, HEAVY, LEFT, LIGHT, quarterCircle, RIGHT, SPECIAL, SUPER, UP } from '../src/sim/commands'
 import { ForwardPush } from '../src/input/push'
@@ -72,6 +73,70 @@ describe('連段', () => {
       step(s, (i % 4 < 2 ? LIGHT : 0) | RIGHT, 0); best = Math.max(best, s.fighters[1].combo)
     }
     expect(best).toBeLessThan(9)
+  })
+
+  /** 每打中一下就按下一招；waits 是某一招要多等幾格才按 */
+  const chain = (a: CharId, b: CharId, keys: number[], waits: Record<number, number> = {}, corner = false, dist = 80) => {
+    const s = ready(a, b, dist), o = s.fighters[1]
+    if (corner) { o.x = 1455; s.fighters[0].x = 1455 - dist }
+    let k = 0, wait = 0, hold = 0, bits = 0, best = 0, lost = 0
+    for (let i = 0; i < 320 && o.combo >= best; i++) {
+      if (hold > 0) hold--
+      else {
+        bits = 0
+        if (k < keys.length && o.combo >= k && wait++ >= (waits[k] ?? 0)) { bits = keys[k++]; hold = 2; wait = 0 }
+      }
+      step(s, bits, 0)
+      if (o.combo > best) { best = o.combo; lost = o.maxHp - o.hp }
+    }
+    return { best, lost: lost / o.maxHp, s }
+  }
+  const ALL = Object.keys(CHARS) as CharId[], SWEEP = HEAVY | DOWN
+  for (const id of ALL) {
+    it(`${id} 貼近時打得出 5 下和滑鏟追打 6 下，傷害不超過上限`, () => {
+      for (const foe of ALL) {
+        const five = chain(id, foe, [LIGHT, LIGHT, LIGHT, HEAVY, SPECIAL])
+        const six = chain(id, foe, [LIGHT, LIGHT, LIGHT, SWEEP, LIGHT, SPECIAL], { 4: 20 })
+        expect(five.best, foe).toBeGreaterThanOrEqual(5)
+        expect(six.best, foe).toBeGreaterThanOrEqual(6)
+        for (const r of [five, six]) { expect(r.lost, foe).toBeGreaterThan(0.14); expect(r.lost, foe).toBeLessThan(0.26) }
+      }
+    })
+    it(`${id} 只按輕攻擊最多 3 下，角落也不能一直挑空`, () => {
+      for (const corner of [false, true]) {
+        for (const g of [0, 6, 12, 18]) {
+          const w = Object.fromEntries(Array.from({ length: 12 }, (_, i) => [i, g]))
+          expect(chain(id, 'mochi', Array(12).fill(LIGHT), w, corner).best).toBeLessThanOrEqual(3)
+          expect(chain(id, 'mochi', Array(12).fill(SWEEP), w, corner).best).toBeLessThanOrEqual(5)
+        }
+      }
+    })
+  }
+  it('輕攻擊被防住就不能直接再接輕攻擊', () => {
+    const count = (guard: number) => {
+      const s = ready(); let n = 0
+      for (let i = 0; i < 16; i++) { step(s, i % 4 < 2 ? LIGHT : 0, guard); n += s.events.filter(e => e.type === 'swing' && e.who === 0).length }
+      return n
+    }
+    expect(count(0)).toBe(2)
+    expect(count(RIGHT)).toBe(1)
+  })
+  it('命中停頓時按下＋重，提早放開下也會出滑鏟', () => {
+    const s = ready('mochi', 'mochi', 80)
+    while (!s.hitstop) step(s, s.fighters[0].move ? 0 : LIGHT, 0)
+    run(s, 2, SWEEP); run(s, 8)
+    expect(s.fighters[0].move).toBe('crH')
+  })
+  it('滑鏟打中才會提早收招，揮空和被防的破綻一樣大', () => {
+    const busy = (dist: number, guard: number) => {
+      const s = ready('mochi', 'mochi', dist); run(s, 2, SWEEP, guard)
+      let n = 0
+      while (s.fighters[0].state === 'attack') { const f = s.fighters[0].frame; step(s, 0, guard); if (s.fighters[0].frame !== f) n++ }
+      return n
+    }
+    const whiff = busy(400, 0)
+    expect(busy(90, RIGHT | DOWN)).toBe(whiff)
+    expect(busy(90, 0)).toBeLessThan(whiff - 10)
   })
 })
 

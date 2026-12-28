@@ -11,6 +11,8 @@ export interface HitProps {
   stun: number
   blockstun: number
   kb: number
+  /** 打中時的推力；沒寫就和被防時一樣用 kb */
+  hitKb?: number
   /** 有值時把對手打飛，數值是向上初速 */
   launch?: number
   level: Level
@@ -25,6 +27,8 @@ export interface Spawn {
   at: number; proj: ProjId; x: number; y: number; vx: number; vy: number
   /** 按住前進時增加的水平速度 */
   fwd?: number
+  /** 連段中（對手正在受擊）改用的速度，讓近距離也接得上 */
+  chain?: { vx: number; vy: number }
   /** 從對手頭上落下，數值是左右隨機散布範圍 */
   overOpponent?: number
 }
@@ -41,6 +45,8 @@ export interface Move {
   kind: MoveKind
   pose: PoseId
   total: number
+  /** 打中時提早到第幾格收招；揮空或被防仍然是 total */
+  hitTotal?: number
   hits: HitWindow[]
   motion?: Motion[]
   spawn?: Spawn[]
