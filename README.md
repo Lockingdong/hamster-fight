@@ -17,8 +17,9 @@ npm run build            # 輸出到 dist/
 - 對戰規則：`src/sim/`。只能透過 `step(state, p1, p2)` 推進，不可使用時間、`Math.random` 或 DOM，這是日後做線上對戰的前提
 - 顯示判定框：網址加 `?debug`
 - 畫面是 270 格高的低解析像素圖，再整數倍放大。倉鼠沒有圖檔，由 `src/pixel/` 依姿勢畫成：`clips.ts` 是動作表，`coats.ts` 是毛色與配件，`hamster.ts` 是畫法
+- 聲音全部由程式合成，沒有音檔：音效在 `src/audio/sfx.ts`，對戰曲的曲譜在 `src/audio/music.ts`
 - 招式與判定框總覽（開發伺服器）：`/dev/moves.html?box`
-- 逐格看動作（開發伺服器）：`/dev/hamsters.html`；看場景：`/dev/stages.html`
+- 逐格看動作（開發伺服器）：`/dev/hamsters.html`；看場景：`/dev/stages.html`；聽音效：`/dev/sounds.html`
 
 ## SEO 與上線
 

@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="zh-Hant">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>音效試聽（開發用）</title>
+<style>
+body{margin:0;padding:20px;background:#2b2018;color:#fff3dc;font:16px/1.5 system-ui}
+h1{font-size:20px;margin:0 0 4px}h2{font-size:15px;margin:22px 0 8px;color:#ffc52e}p{margin:0;opacity:.8}
+div{display:flex;flex-wrap:wrap;gap:8px}
+button,select{font:inherit;padding:9px 14px;border:0;border-radius:8px;background:#5a4230;color:inherit;cursor:pointer}
+button:hover{background:#7a5a40}button:active{background:#ffc52e;color:#2b2018}
+</style>
+<h1>音效試聽</h1>
+<p>挨打的是 <select id="who"></select>　手機會一起震動（iPhone 不支援）</p>
+<main></main>
+<script type="module">
+import { CHARS } from '/src/fighters/index.ts'
+import { createMatch } from '/src/sim/state.ts'
+import { playEvents, unlockAudio } from '/src/audio/sfx.ts'
+import { playMusic, setMusic } from '/src/audio/music.ts'
+import { rumble } from '/src/input/rumble.ts'
+const who = document.getElementById('who'), main = document.querySelector('main')
+for (const c of Object.values(CHARS)) who.add(new Option(c.name, c.id))
+const ev = (type, power = 0, by) => ({ type, who: 1, x: 0, y: 0, power, by })
+let combo = 0
+const play = (...events) => { const s = createMatch('mochi', who.value, 1); s.events = events; s.fighters[1].combo = combo; playEvents(s); rumble(events) }
+const seq = (gap, ...steps) => steps.forEach((e, i) => setTimeout(() => play(...[e].flat()), i * gap))
+/** 和 seq 一樣，但算成同一套連段，音高會往上爬 */
+const chain = (gap, ...steps) => steps.forEach((e, i) => setTimeout(() => { combo = i + 1; play(e); combo = 0 }, i * gap))
+/** [幾毫秒後, 事件, 連段第幾下] */
+const at = (...steps) => steps.forEach(([ms, e, n = 0]) => setTimeout(() => { combo = n; play(...[e].flat()); combo = 0 }, ms))
+const L = ev('hit', 1, 'body'), H = ev('hit', 2, 'body'), P = ev('hit', 1, 'super'), F = ev('hit', 3, 'super')
+// 音樂：和遊戲一樣每次更新畫面時呼叫
+const song = createMatch('mochi', 'mochi', 1)
+song.phase = 'fight'
+let music = false
+const sing = hurt => { setMusic(true); music = true; song.fighters[1].hp = song.fighters[1].maxHp * (hurt ? 0.2 : 1) }
+setInterval(() => playMusic(music ? song : null), 30)
+const groups = {
+  '音樂（播著再按下面的音效，聽有沒有被蓋掉）': { 平時: () => sing(false), 有人快輸了: () => sing(true), 停止: () => { music = false } },
+  打中: { 輕攻擊: () => play(L), 重攻擊: () => play(H), 飛行道具: () => play(ev('hit', 1, 'shot')), 摔技: () => play(ev('hit', 3, 'throw')), 必殺技每一下: () => play(P), 必殺技重擊: () => play(F) },
+  連續: {
+    '輕輕輕重（連段）': () => chain(200, L, L, L, H), '六連擊＋重擊收尾': () => chain(190, L, L, L, L, L, L, H), '輕輕輕重（沒連上）': () => seq(450, L, L, L, H), 重擊單發: () => play(H),
+    '殘影亂打（十連擊）': () => chain(140, ...Array(9).fill(P), ev('hit', 2, 'super')), 摔出去落地: () => seq(520, ev('hit', 3, 'throw'), ev('fall', 1)),
+    揮空再打中: () => seq(150, ev('swing', 2), H),
+  },
+  防禦與動作: { 擋輕攻擊: () => play(ev('block', 6)), 擋重攻擊: () => play(ev('block', 11)), 揮空輕: () => play(ev('swing', 1)), 揮空重: () => play(ev('swing', 2)), 特殊技出手: () => play(ev('swing', 3)), 抓住: () => play(ev('throw')), 互摔彈開: () => play(ev('tech')), 倒地: () => play(ev('fall', 1)), 震地: () => play(ev('fall', 2)), 巨大化落地: () => play(ev('fall', 3)), 丟東西: () => play(ev('shoot')), 道具碎掉: () => play(ev('poof')), 跳: () => play(ev('jump')), 衝刺: () => play(ev('dash')) },
+  大場面: {
+    '必殺技：蓄力→一擊炸開': () => at([0, ev('super')], [1250, F, 1]),
+    '必殺技：蓄力→多段': () => at([0, ev('super')], ...Array.from({ length: 9 }, (_, i) => [950 + i * 140, P, i + 1]), [950 + 9 * 140, ev('hit', 2, 'super'), 10]),
+    只聽蓄力: () => play(ev('super')),
+    'KO→悶住→恢復': () => at([0, [ev('ko'), H], 4], [900, ev('fall', 1)], [2300, H]),
+    '必殺技 KO': () => at([0, ev('super')], [1250, [ev('ko'), F], 1], [2150, ev('fall', 1)]),
+    開打: () => play(ev('fight')) },
+}
+for (const [title, list] of Object.entries(groups)) {
+  const h = document.createElement('h2'), box = document.createElement('div')
+  h.textContent = title
+  for (const [name, go] of Object.entries(list)) {
+    const b = document.createElement('button')
+    b.textContent = name
+    b.onclick = () => { unlockAudio(); go() }
+    box.append(b)
+  }
+  main.append(h, box)
+}
+</script>
+</html>

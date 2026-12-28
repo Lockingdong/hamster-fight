@@ -212,6 +212,23 @@ describe('每隻倉鼠的特殊技與必殺技都打得中', () => {
   }
 })
 
+describe('命中事件帶有被什麼打中', () => {
+  const by = (s: ReturnType<typeof ready>, input: number, n = 90) => {
+    const seen = new Set<string | undefined>()
+    for (let i = 0; i < n; i++) { step(s, i < 2 ? input : 0, 0); for (const e of s.events) if (e.type === 'hit') seen.add(e.by) }
+    return [...seen]
+  }
+  it('拳腳、飛行道具、摔技、必殺技各不相同', () => {
+    expect(by(ready('mochi', 'mochi', 80), LIGHT)).toEqual(['body'])
+    expect(by(ready('mochi', 'mochi', 300), SPECIAL)).toEqual(['shot'])
+    expect(by(ready('mochi', 'mochi', 80), HEAVY | RIGHT)).toEqual(['throw'])
+    for (const c of ['mochi', 'flash'] as const) {
+      const s = ready(c, 'mochi', 130); s.fighters[0].meter = MAX_METER
+      expect(by(s, SUPER, 200)).toEqual(['super'])
+    }
+  })
+})
+
 describe('回合', () => {
   it('KO 後進入下一回合，贏兩場結束', () => {
     const s = ready()

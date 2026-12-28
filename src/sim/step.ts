@@ -6,7 +6,7 @@ import { rand } from './rng'
 import {
   GRAVITY, INTRO_FRAMES, MAX_GAP, MAX_METER, MAX_ROUNDS, newFighter, ROUND_END_FRAMES, ROUND_FRAMES,
   STAGE_W, WALL, WINS_NEEDED,
-  type EventType, type Fighter, type FState, type MatchState,
+  type EventType, type Fighter, type FState, type HitBy, type MatchState,
 } from './state'
 
 const SCALING = [1, 1, 0.8, 0.65, 0.5, 0.42, 0.36, 0.3, 0.28]
@@ -60,8 +60,8 @@ export function step(s: MatchState, in1: number, in2: number): MatchState {
   return s
 }
 
-function emit(s: MatchState, type: EventType, who: number, x: number, y: number, power = 0) {
-  s.events.push({ type, who, x, y, power })
+function emit(s: MatchState, type: EventType, who: number, x: number, y: number, power = 0, by?: HitBy) {
+  s.events.push(by ? { type, who, x, y, power, by } : { type, who, x, y, power })
 }
 
 function set(f: Fighter, st: FState) {
@@ -128,7 +128,7 @@ function updateFighter(s: MatchState, i: 0 | 1) {
         damage(s, i, f.thrownDmg, 1, false)
         launch(f, dir * 7, 5)
         s.hitstop = 8
-        emit(s, 'hit', i, f.x, 60, 3)
+        emit(s, 'hit', i, f.x, 60, 3, 'throw')
       }
       break
     case 'knockdown':
@@ -386,7 +386,7 @@ function resolveHits(s: MatchState) {
     const f = s.fighters[h.att], o = s.fighters[1 - h.att]
     const m = f.move ? CHARS[f.char].moves[f.move] : null
     const special = m ? RANK[m.kind] >= 3 : false
-    const blocked = applyHit(s, h.att, h.hit, f.facing, o.x >= f.x ? RIGHT : LEFT, special, h.x, h.y)
+    const blocked = applyHit(s, h.att, h.hit, f.facing, o.x >= f.x ? RIGHT : LEFT, special, h.x, h.y, m?.kind === 'super' ? 'super' : 'body')
     if (f.state === 'attack') {
       if (f.moveHit !== 1) f.moveHit = blocked ? 2 : 1
       // 對手貼牆時改由攻擊方後退，避免在角落無限連打
@@ -407,7 +407,7 @@ function canBlock(f: Fighter, level: HitProps['level'], away: number): boolean {
 
 /** 回傳是否被防禦 */
 function applyHit(
-  s: MatchState, att: 0 | 1, h: HitProps, dir: number, away: number, special: boolean, x: number, y: number,
+  s: MatchState, att: 0 | 1, h: HitProps, dir: number, away: number, special: boolean, x: number, y: number, by: HitBy,
 ): boolean {
   const di = (1 - att) as 0 | 1, f = s.fighters[att], o = s.fighters[di]
   if (canBlock(o, h.level, away)) {
@@ -419,7 +419,7 @@ function applyHit(
     gain(f, h.dmg * 0.4)
     gain(o, h.dmg * 0.3)
     s.hitstop = Math.max(s.hitstop, h.stop - 2)
-    emit(s, 'block', di, x, y, h.stop)
+    emit(s, 'block', di, x, y, h.stop, by)
     return true
   }
   const crouched = o.state === 'crouch' || !!moveOf(o)?.low
@@ -442,7 +442,7 @@ function applyHit(
     o.vx = dir * kb
   }
   s.hitstop = Math.max(s.hitstop, h.stop)
-  emit(s, 'hit', di, x, y, h.dmg >= 200 ? 3 : h.stop >= 10 ? 2 : 1)
+  emit(s, 'hit', di, x, y, h.dmg >= 200 ? 3 : h.stop >= 10 ? 2 : 1, by)
   return false
 }
 
@@ -495,7 +495,7 @@ function projectileHits(s: MatchState) {
     if (!overlap(projRect(p), hurtRect(o))) continue
     gone.add(p.id)
     const dir = p.vx > 0 ? 1 : p.vx < 0 ? -1 : o.x >= me.x ? 1 : -1
-    applyHit(s, p.owner, d, dir, dir > 0 ? RIGHT : LEFT, true, p.x, p.y + (d.stays ? 15 : 0))
+    applyHit(s, p.owner, d, dir, dir > 0 ? RIGHT : LEFT, true, p.x, p.y + (d.stays ? 15 : 0), d.isSuper ? 'super' : 'shot')
   }
   if (gone.size) s.projectiles = s.projectiles.filter(p => !gone.has(p.id))
 }

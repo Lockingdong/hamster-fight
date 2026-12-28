@@ -1,4 +1,5 @@
 import type { Difficulty } from '../ai/cpu'
+import { isMusicOn, setMusic } from '../audio/music'
 import { isMuted, setMuted, uiMove, uiOk } from '../audio/sfx'
 import { CHAR_IDS, CHARS, type CharId } from '../fighters'
 import { bake } from '../pixel/anim'
@@ -80,7 +81,7 @@ export function showTitle(touch: boolean, act: TitleActions) {
     <h1 aria-label="鼠巴拉戲"><canvas>鼠巴拉戲</canvas></h1>
     <div class="menu">
       <div class="row">${act.resume ? '<button class="btn main" data-resume>繼續闖關</button>' : ''}<button class="btn ${act.resume ? '' : 'main'}" data-story>${act.resume ? '重新闖關' : '闖關模式'}</button><button class="btn" data-free>自由對戰</button></div>
-      <div class="row small"><button class="btn" data-moves>操作與招式</button><a class="btn" href="./guide.html">角色介紹</a><button class="btn" data-mute></button></div></div>
+      <div class="row small"><button class="btn" data-moves>操作與招式</button><a class="btn" href="./guide.html">角色介紹</a><button class="btn" data-music></button><button class="btn" data-mute></button></div></div>
     <p class="hint">${touch ? '左邊拖曳移動，右邊按鈕攻擊' : '<kbd>方向鍵</kbd>移動 <kbd>J</kbd>輕 <kbd>K</kbd>重 <kbd>L</kbd>特殊'}</p></div>`)
   previews = []
   logo(el.querySelector('h1 canvas')!)
@@ -88,13 +89,18 @@ export function showTitle(touch: boolean, act: TitleActions) {
   on(el, '[data-free]', act.free)
   if (act.resume) on(el, '[data-resume]', act.resume)
   on(el, '[data-moves]', () => showMoves(act.ids, touch, () => showTitle(touch, act)))
-  bindMute(el)
+  bindSound(el)
   focus(el, '.btn.main')
 }
 
-function bindMute(el: HTMLElement) {
-  on(el, '[data-mute]', b => { setMuted(!isMuted()); b.textContent = isMuted() ? '音效：關' : '音效：開' })
-  el.querySelectorAll('[data-mute]').forEach(b => { b.textContent = isMuted() ? '音效：關' : '音效：開' })
+function bindSound(el: HTMLElement) {
+  const paint = () => {
+    el.querySelector('[data-music]')!.textContent = `音樂：${isMusicOn() ? '開' : '關'}`
+    el.querySelector('[data-mute]')!.textContent = `音效：${isMuted() ? '關' : '開'}`
+  }
+  on(el, '[data-music]', () => { setMusic(!isMusicOn()); paint() })
+  on(el, '[data-mute]', () => { setMuted(!isMuted()); paint() })
+  paint()
 }
 
 const seg = (key: string, items: [string, string][]) =>
@@ -237,11 +243,11 @@ export function showFinale(hero: Hero, first: boolean, use: () => void, again: (
 export function showPause(id: CharId, touch: boolean, leave: string, resume: () => void, quit: () => void) {
   const el = mount(`<div class="veil"><div class="panel"><h2>暫停</h2>
     <div class="row"><button class="btn main" data-go>繼續</button><button class="btn" data-moves>操作與招式</button></div>
-    <div class="row"><button class="btn" data-mute></button><button class="btn" data-quit>${leave}</button></div></div></div>`)
+    <div class="row"><button class="btn" data-music></button><button class="btn" data-mute></button><button class="btn" data-quit>${leave}</button></div></div></div>`)
   on(el, '[data-go]', resume)
   on(el, '[data-quit]', quit)
   on(el, '[data-moves]', () => showMoves([id], touch, () => showPause(id, touch, leave, resume, quit)))
-  bindMute(el)
+  bindSound(el)
   focus(el, '[data-go]')
 }
 

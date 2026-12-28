@@ -58,7 +58,9 @@ export interface Projectile {
 export type EventType =
   | 'hit' | 'block' | 'swing' | 'jump' | 'land' | 'dash' | 'throw' | 'tech' | 'super' | 'shoot'
   | 'poof' | 'fall' | 'ko' | 'fight' | 'timeup' | 'roundStart'
-export interface GameEvent { type: EventType; who: number; x: number; y: number; power: number }
+/** 被什麼打中，給音效區分用，不影響勝負 */
+export type HitBy = 'body' | 'shot' | 'throw' | 'super'
+export interface GameEvent { type: EventType; who: number; x: number; y: number; power: number; by?: HitBy }
 
 export type Phase = 'intro' | 'fight' | 'roundEnd' | 'matchEnd'
 

@@ -1,5 +1,6 @@
 import { Cpu, type Skill } from '../ai/cpu'
 import { playEvents } from '../audio/sfx'
+import { rumble } from '../input/rumble'
 import type { CharId } from '../fighters'
 import { Hud } from '../render/hud'
 import { Scene } from '../render/scene'
@@ -25,6 +26,7 @@ export class Fight {
   private hud = new Hud()
   private acc = 0
   private slow = 0
+  private touch = false
 
   constructor(readonly o: FightOpts) {
     this.s = createMatch(o.p1, o.p2, o.seed, o.hp2)
@@ -51,13 +53,14 @@ export class Fight {
     step(s, a, b)
     if (s.events.some(e => e.type === 'ko')) this.slow = 32
     else if (this.slow > 0) this.slow--
-    if (!this.o.demo) playEvents(s.events)
+    if (!this.o.demo) { playEvents(s); if (this.touch) rumble(s.events) }
     this.scene.update(s)
     this.hud.update(s)
   }
 
   /** 場景和血條畫在不同圖層，鏡頭拉近時血條大小不變；回傳場景要取的範圍 */
   draw(c: CanvasRenderingContext2D, over: CanvasRenderingContext2D, W: number, insetL: number, insetR: number, touch: boolean) {
+    this.touch = touch
     this.scene.close = touch && !this.o.demo
     this.scene.draw(c, this.s, W)
     if (!this.o.demo) this.hud.draw(over, this.s, W, insetL, insetR, this.scene.t, 0, touch)

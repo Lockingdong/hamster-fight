@@ -1,5 +1,6 @@
 import './style.css'
 import type { Difficulty } from './ai/cpu'
+import { playMusic } from './audio/music'
 import { unlockAudio } from './audio/sfx'
 import { CHAR_IDS, CHARS } from './fighters'
 import { Keyboard } from './input/keyboard'
@@ -178,6 +179,7 @@ function frame(now: number) {
   touch.superReady(fight.s.fighters[0].meter >= MAX_METER)
   if (mode === 'talk') { for (talkWait = Math.min(100, talkWait + dt); talkWait >= 1000 / 60 - 0.6; talkWait -= 1000 / 60) talk!.tick() }
   else if (mode !== 'select' && !paused) fight.advance(dt, () => keyboard.read() | touch.read(fight.s.fighters[0].facing))
+  playMusic(mode === 'fight' && !paused && !fight.over ? fight.s : null)
   if (mode === 'title' && fight.over) fight = demo()
   if (playing && fight.over && (resultWait += dt) > 500) {
     mode = 'result'
