@@ -1,5 +1,6 @@
 import { CHARS } from '../fighters'
 import { INTRO_FRAMES, MAX_METER, ROUND_END_FRAMES, WINS_NEEDED, type MatchState } from '../sim/state'
+import { TONES } from './energy'
 import { seedIcon } from './props'
 import { box, INK, oval, rect, text, type Ctx } from './px'
 import { VIEW_H } from './stage'
@@ -63,6 +64,25 @@ export class Hud {
     box(c, mid - 20, 5, 40, 30, '#fff3d9'); rect(c, mid - 18, 6, 36, 1, '#ffffff'); rect(c, mid - 19, 31, 38, 3, '#dcc096')
     text(c, String(sec), mid, 19, 24, { fill: sec <= 10 ? '#d93520' : INK, edge: null, align: 'center' })
     this.banner(c, s, mid)
+    this.shout(c, s, W)
+  }
+
+  /** 必殺技集氣時，招式名稱從出招的那一側橫切進來，放出去之前再衝出畫面 */
+  private shout(c: Ctx, s: MatchState, W: number) {
+    if (s.freeze <= 0) return
+    const k = 48 - s.freeze, casters = s.fighters.filter(f => f.state === 'attack' && f.move === 'super' && f.frame === 0)
+    casters.forEach((f, n) => {
+      const dir = f === s.fighters[0] ? 1 : -1, tone = TONES[f.char], mid = W / 2, y = 98 + n * 52
+      const enter = Math.min(1, k / 7), leave = Math.max(0, (k - 42) / 6), reach = W * enter, gone = W * leave
+      // 斜斜的一條色帶，裡面有往前衝的速度線
+      for (let i = gone; i < reach; i += 2) {
+        const x = dir > 0 ? i : W - i - 2, top = y - 21 - (x - mid) * 0.05 * dir
+        rect(c, x, top - 3, 2, 48, tone.deep); rect(c, x, top - 1, 2, 2, tone.mid); rect(c, x, top + 41, 2, 2, tone.mid)
+        for (const [dy, speed, gap] of [[5, 9, 90], [14, 13, 130], [27, 11, 110], [35, 15, 150]]) if ((i - k * speed + 9000) % gap < 34) rect(c, x, top + dy, 2, 1, tone.lo)
+      }
+      const drift = (1 - enter) * -W * 0.6 + (k - 7) * 0.4 + leave * W * 0.8
+      text(c, `${CHARS[f.char].moves.super.name}！`, mid + dir * drift, y, 38, { fill: tone.mid, bright: tone.hi, edge: '#1a0a12', align: 'center', zoom: k >= 7 && k < 10 ? 1.5 : 1 })
+    })
   }
 
   private banner(c: Ctx, s: MatchState, mid: number) {

@@ -1,0 +1,32 @@
+<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><title>攻擊特效（開發用）</title>
+<style>body{margin:0;background:#222}canvas{image-rendering:pixelated;width:100%;display:block}</style><canvas id="c"></canvas>
+<script type="module">
+// 每隻一列，由左到右：重攻擊、特殊技、集氣、放出、必殺技途中、最後一擊、KO。網址加 ?c=mochi 只看一隻
+import { CHARS } from '/src/fighters/index.ts'
+import { createMatch } from '/src/sim/state.ts'
+import { step } from '/src/sim/step.ts'
+import { tierOf } from '/src/render/effects.ts'
+import { Scene } from '/src/render/scene.ts'
+import { Hud } from '/src/render/hud.ts'
+import { text } from '/src/render/px.ts'
+const q=new URLSearchParams(location.search), ids=(q.get('c')??Object.keys(CHARS).join()).split(',')
+const hitOf=(...ts)=>s=>s.events.some(e=>e.type==='hit'&&ts.includes(tierOf(e,s)))
+const shotsOf=id=>[
+  ['輕攻擊',16,100,hitOf('light'),3],['重攻擊',32,100,hitOf('heavy'),4],['特殊技',64,id==='pepper'?300:130,hitOf('special','heavy'),5],
+  ['集氣',128,130,s=>s.freeze===16,0],['放出',128,130,s=>s.freeze===1,6],['必殺技途中',128,130,hitOf('super','finale'),4],
+  ['最後一擊',128,130,hitOf('finale'),7],['KO',32,100,s=>s.events.some(e=>e.type==='ko'),9,1],
+]
+const W=480,H=270,cols=q.has('c')?2:4,cv=document.getElementById('c'),rows=Math.ceil(8/cols);cv.width=W*cols;cv.height=H*rows*ids.length
+const g=cv.getContext('2d')
+ids.forEach((id,r)=>shotsOf(id).forEach(([name,btn,dist,when,after,hp],k)=>{
+  const s=createMatch(id,id==='mochi'?'pepper':'mochi',5);s.phase='fight';s.clock=3000
+  const sc=new Scene(s,'dojo'),hud=new Hud();s.fighters[0].x=690;s.fighters[1].x=690+dist;s.fighters[0].meter=1000;if(hp)s.fighters[1].hp=hp
+  const go=b=>{step(s,b,0);sc.update(s);hud.update(s)}
+  let n=0,ok=false;while(n<300&&!ok){go(n<2?btn:0);n++;ok=when(s)}
+  for(let i=0;i<after;i++)go(0)
+  const t=document.createElement('canvas');t.width=W;t.height=H;const c=t.getContext('2d');sc.draw(c,s,W);hud.draw(c,s,W,0,0,sc.t,0)
+  const x=(k%cols)*W,y=(r*rows+(k/cols|0))*H
+  g.drawImage(t,x,y);text(g,`${CHARS[id].name}・${name}${ok?'':'（沒打中）'}`,x+8,y+H-50,18)
+}))
+document.title='ready'
+</script></html>

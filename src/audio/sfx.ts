@@ -97,7 +97,7 @@ function hit(e: GameEvent, char: CharId, combo: number) {
   if (p > 1 || e.by === 'super') squeak(char, p > 1 ? 0.22 : 0.13)
 }
 
-/** 發動必殺技：畫面定格 0.8 秒，其他聲音抽空，只剩往上吸的蓄力聲；最後留一小段全靜 */
+/** 發動必殺技：畫面定格 0.8 秒，其他聲音抽空，只剩往上吸的蓄力聲；留一小段全靜，再轟的一聲放出去 */
 function charge(e: GameEvent, char: CharId) {
   armed[e.who] = true
   hush({ vol: 0.04, cutoff: 500, secs: 0.8, back: 0.01 })
@@ -106,6 +106,10 @@ function charge(e: GameEvent, char: CharId) {
     hiss({ type: 'bandpass', from: 250, to: 5200, q: 2.2, dur: 0.72, vol: 0.9, swell: true })
     tone({ type: 'sawtooth', from: 70, to: 560, dur: 0.72, vol: 0.16, swell: true })
     tone({ type: 'sine', from: 140, to: 1120, dur: 0.72, vol: 0.14, swell: true })
+    // 氣放出去的轟聲：只有低頻和氣流，沒有「啪」，才不會搶走打中的那一下
+    tone({ type: 'sine', from: 150, to: 38, fall: 0.09, dur: 0.5, vol: 0.95, at: 0.8 })
+    tone({ type: 'triangle', from: 110, to: 40, dur: 0.3, vol: 0.5, at: 0.8, dirty: true })
+    hiss({ from: 1800, to: 90, dur: 0.45, vol: 0.6, at: 0.8 })
   })
 }
 /** KO：最後一擊之後其他聲音悶住，只剩低沉的迴響，慢動作結束（約 1.5 秒）再恢復 */

@@ -1,15 +1,18 @@
 import { bake, poseOf, warmUp, type Baked } from '../pixel/anim'
 import type { PixelPose } from '../pixel/hamster'
-import { CHARS } from '../fighters'
+import { CHARS, PROJ } from '../fighters'
 import { hurtRect, moveOf, projRect, worldBox, type Rect } from '../sim/collision'
 import { STAGE_W, type Fighter, type MatchState } from '../sim/state'
 import { Effects } from './effects'
+import { TONES } from './energy'
 import { drawProjectile } from './props'
 import { art, oval, rect, type Ctx } from './px'
 import { drawStage, FLOOR, PX, VIEW_H, type StageId } from './stage'
 
 interface Actor { pose: PixelPose; ghosts: { x: number; y: number; pose: PixelPose; facing: number }[] }
 const FIELD = STAGE_W / PX
+/** 必殺技定格中、還沒出手的人 */
+const charging = (s: MatchState) => s.fighters.filter(f => f.state === 'attack' && f.move === 'super' && f.frame === 0)
 /** 近景的放大級數，由近到遠；畫面放大倍率是 4 的倍數時，每級都是整數像素 */
 const ZOOMS = [1.5, 1.25, 1]
 /** 兩隻倉鼠之外要留的寬度，看得到身體和出招 */
@@ -51,6 +54,7 @@ export class Scene {
   private zoom = 0
   private lift = 0
   private width = 480
+  private froze = false
 
   constructor(s: MatchState, private stage: StageId, private debug = false) {
     this.actors = s.fighters.map(f => ({ pose: poseOf(f, 0), ghosts: [] }))
@@ -61,6 +65,7 @@ export class Scene {
   update(s: MatchState) {
     this.t++
     this.fx.consume(s)
+    this.energy(s)
     this.fx.update()
     s.fighters.forEach((f, i) => {
       const a = this.actors[i]
@@ -72,6 +77,20 @@ export class Scene {
     })
     this.cam += ((s.fighters[0].x + s.fighters[1].x) / 2 / PX - this.cam) * 0.14
     this.aim(s)
+  }
+
+  /** 集氣、出招時的鬥氣，和飛行道具的尾巴 */
+  private energy(s: MatchState) {
+    const frozen = s.freeze > 0, at = (f: Fighter) => [f.x / PX, FLOOR - f.y / PX] as const
+    if (frozen) for (const f of charging(s)) this.fx.charge(f.char, ...at(f), 1 - s.freeze / 48)
+    else if (this.froze) for (const f of charging(s)) this.fx.release(f.char, ...at(f))
+    this.froze = frozen
+    if (frozen || s.hitstop > 0 || this.t % 2) return
+    for (const f of s.fighters) {
+      const kind = moveOf(f)?.kind
+      if (kind === 'special' || kind === 'super') this.fx.aura(f.char, ...at(f), kind === 'super' ? 2 : 1)
+    }
+    for (const p of s.projectiles) if (p.kind !== 'trap') this.fx.trail(s.fighters[p.owner].char, p.x / PX, FLOOR - p.y / PX, !!PROJ[p.kind].isSuper)
   }
 
   private aim(s: MatchState) {
@@ -115,6 +134,7 @@ export class Scene {
     }
     c.globalAlpha = 1
     for (const p of s.projectiles) if (p.kind === 'trap') this.proj(c, p)
+    this.fx.drawBack(c)
     // 正在攻擊的一方畫在前面
     const order = s.fighters[0].state === 'attack' && s.fighters[1].state !== 'attack' ? [1, 0] : [0, 1]
     for (const i of order) this.actor(c, s, s.fighters[i], this.actors[i])
@@ -139,9 +159,18 @@ export class Scene {
     const jolt = struck ? (s.hitstop % 2 ? 2 : -2) : 0
     if ((f.state === 'getup' || f.invuln > 0) && f.state !== 'attack' && this.t % 6 < 2) return
     const b = bake(f.char, a.pose), x = f.x / PX + jolt, y = FLOOR - f.y / PX
+    const kind = moveOf(f)?.kind
+    if (kind === 'special' || kind === 'super') this.glow(c, b, x, y, f, kind === 'super' ? 3 : 1)
     stampHamster(c, b, x, y, f.facing)
     if (struck && f.frame <= 1 && s.hitstop % 4 > 1) { c.globalAlpha = 0.75; stampHamster(c, tint(b, '#ffffff'), x, y, f.facing); c.globalAlpha = 1 }
     if (f.state === 'ko') this.dizzy(c, f)
+  }
+
+  /** 出招時身體外圈的光，一明一暗地跳動 */
+  private glow(c: Ctx, b: Baked, x: number, y: number, f: Fighter, n: number) {
+    const tone = TONES[f.char], w = n + (this.t % 6 < 3 ? 1 : 0)
+    for (const [r, col] of [[w + 1, tone.lo], [w, tone.mid], [1, tone.hi]] as const)
+      for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1], [-0.7, -0.7], [0.7, -0.7], [-0.7, 0.7], [0.7, 0.7]]) stampHamster(c, tint(b, col), x + dx * r, y + dy * r, f.facing)
   }
 
   private dizzy(c: Ctx, f: Fighter) {
@@ -153,14 +182,24 @@ export class Scene {
 
   /** 必殺技發動時，從角色身上射出的光芒 */
   private rays(c: Ctx, s: MatchState, camX: number, W: number) {
-    const f = s.fighters.find(x => x.state === 'attack' && x.move === 'super' && x.frame === 0)
+    const f = charging(s)[0]
     if (!f) return
+    const tone = TONES[f.char]
     const k = 1 - s.freeze / 48, cx = q(f.x / PX) - camX, cy = q(FLOOR - f.y / PX - 32), spin = k * 0.9
-    for (let y = 0; y < VIEW_H; y += 2) for (let x = 0; x < W; x += 2) {
-      const d = Math.hypot(x - cx, y - cy)
-      if (d < 26 + k * 60 || d > 60 + k * 420) continue
-      const a = ((Math.atan2(y - cy, x - cx) / Math.PI * 7 + spin * 3) % 1 + 1) % 1
-      if (a < 0.3) rect(c, x, y, 2, 2, a < 0.12 ? '#fff0a8' : '#ffb03a')
+    // 同一列相鄰的同色點合成一段再畫，手機才跟得上
+    for (let y = 0; y < VIEW_H; y += 2) {
+      let col = '', from = 0
+      for (let x = 0; x <= W; x += 2) {
+        const dx = x - cx, dy = y - cy, d2 = dx * dx + dy * dy
+        let now = ''
+        if (x < W && d2 >= (26 + k * 60) ** 2 && d2 <= (60 + k * 420) ** 2) {
+          const a = ((Math.atan2(dy, dx) / Math.PI * 7 + spin * 3) % 1 + 1) % 1
+          if (a < 0.3) now = a < 0.12 ? tone.hi : tone.mid
+        }
+        if (now === col) continue
+        if (col) rect(c, from, y, x - from, 2, col)
+        col = now; from = x
+      }
     }
   }
 
