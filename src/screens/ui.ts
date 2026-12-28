@@ -9,6 +9,7 @@ import { oval, text } from '../render/px'
 import { stampHamster, tint } from '../render/scene'
 import { STAGE_IDS, STAGE_NAMES, type StageId } from '../render/stage'
 import type { Hero } from '../story/progress'
+import { icon } from './icons'
 import type { Talk } from './talk'
 
 export type Pick<T> = T | 'random'
@@ -79,25 +80,36 @@ export interface TitleActions { ids: CharId[]; story: () => void; resume: (() =>
 export function showTitle(touch: boolean, act: TitleActions) {
   const el = mount(`<div class="title">
     <h1 aria-label="鼠巴拉戲"><canvas>鼠巴拉戲</canvas></h1>
-    <div class="menu">
-      <div class="row">${act.resume ? '<button class="btn main" data-resume>繼續闖關</button>' : ''}<button class="btn ${act.resume ? '' : 'main'}" data-story>${act.resume ? '重新闖關' : '闖關模式'}</button><button class="btn" data-free>自由對戰</button></div>
-      <div class="row small"><button class="btn" data-moves>操作與招式</button><a class="btn" href="./guide.html">角色介紹</a><button class="btn" data-music></button><button class="btn" data-mute></button></div></div>
+    <div class="row">${act.resume ? '<button class="btn main" data-resume>繼續闖關</button>' : ''}<button class="btn ${act.resume ? '' : 'main'}" data-story>${act.resume ? '重新闖關' : '闖關模式'}</button><button class="btn" data-free>自由對戰</button></div>
+    <div class="corner"><button class="btn" data-more aria-label="選單" aria-expanded="false" title="選單">${icon('menu')}</button>
+      <div class="drop" hidden><button class="btn" data-moves>${icon('help')}操作與招式</button><button class="btn" data-music></button><button class="btn" data-mute></button></div></div>
     <p class="hint">${touch ? '左邊拖曳移動，右邊按鈕攻擊' : '<kbd>方向鍵</kbd>移動 <kbd>J</kbd>輕 <kbd>K</kbd>重 <kbd>L</kbd>特殊'}</p></div>`)
   previews = []
   logo(el.querySelector('h1 canvas')!)
   on(el, '[data-story]', act.story)
   on(el, '[data-free]', act.free)
   if (act.resume) on(el, '[data-resume]', act.resume)
-  on(el, '[data-moves]', () => showMoves(act.ids, touch, () => showTitle(touch, act)))
+  on(el, '[data-moves]', () => showMoves(act.ids, touch, () => showTitle(touch, act), true))
   bindSound(el)
+  const more = el.querySelector<HTMLElement>('[data-more]')!, drop = el.querySelector<HTMLElement>('.drop')!
+  const open = (v: boolean) => { drop.hidden = !v; more.setAttribute('aria-expanded', String(v)) }
+  // 點選單外面或按 Esc 就收起來
+  el.addEventListener('click', e => {
+    const t = e.target as HTMLElement
+    if (t.closest('[data-more]')) open(!!drop.hidden)
+    else if (!t.closest('.drop')) open(false)
+  })
+  el.addEventListener('keydown', e => { if (e.code === 'Escape' && !drop.hidden) { open(false); more.focus() } })
   focus(el, '.btn.main')
 }
 
+/** 音樂和音效的開關。標題的選單多一個小圖示，暫停畫面只有文字 */
 function bindSound(el: HTMLElement) {
-  const paint = () => {
-    el.querySelector('[data-music]')!.textContent = `音樂：${isMusicOn() ? '開' : '關'}`
-    el.querySelector('[data-mute]')!.textContent = `音效：${isMuted() ? '關' : '開'}`
+  const show = (sel: string, name: string, on: boolean, art: 'music' | 'sound') => {
+    const b = el.querySelector(sel)!, label = `${name}：${on ? '開' : '關'}`
+    b.innerHTML = (b.closest('.drop') ? icon(art, !on) : '') + label
   }
+  const paint = () => { show('[data-music]', '音樂', isMusicOn(), 'music'); show('[data-mute]', '音效', !isMuted(), 'sound') }
   on(el, '[data-music]', () => { setMusic(!isMusicOn()); paint() })
   on(el, '[data-mute]', () => { setMuted(!isMuted()); paint() })
   paint()
@@ -262,7 +274,8 @@ export function showResult(winner: number, name: string, again: () => void, chan
   focus(el, '[data-go]')
 }
 
-export function showMoves(ids: CharId[], touch: boolean, back: () => void) {
+/** guide 是要不要放介紹頁的連結；對戰中不放，免得誤按離開 */
+export function showMoves(ids: CharId[], touch: boolean, back: () => void, guide = false) {
   const key = (id: string, name: string) => `<i class="key" data-k="${id}" role="img" aria-label="${name}鍵"></i>`
   const k = touch ? { l: key('light', '輕'), h: key('heavy', '重'), s: key('special', '特殊'), su: key('super', '必殺') } : { l: 'J', h: 'K', s: 'L', su: 'J＋K' }
   const row = (a: string, b: string, c: string) => `<tr><th>${a}</th><td>${b}</td><td>${c}</td></tr>`
@@ -271,7 +284,7 @@ export function showMoves(ids: CharId[], touch: boolean, back: () => void) {
     return `<h3>${c.name}（${c.type}）</h3><table>
       ${row(c.moves.spA.name, k.s, c.moveInfo.spA)}${row(c.moves.spB.name, `↓＋${k.s}`, c.moveInfo.spB)}${row(c.moves.super.name, `氣滿時 ${k.su}`, c.moveInfo.super)}</table>`
   }).join('')
-  const el = mount(`<div class="veil"><div class="panel moves"><div class="head"><h2>操作與招式</h2><button class="btn main" data-back>返回</button></div>
+  const el = mount(`<div class="veil"><div class="panel moves"><div class="head"><h2>操作與招式</h2><div class="row">${guide ? '<a class="btn" href="./guide.html">完整介紹</a>' : ''}<button class="btn main" data-back>返回</button></div></div>
     <div class="scroll" tabindex="0"><table>
       ${row('移動', touch ? '搖桿' : '方向鍵或 WASD', '上跳躍、下蹲下，點兩下前進衝刺，按住就一直跑')}
       ${row('防禦', '按住後退', '對手滑鏟時要蹲著防，跳躍攻擊要站著防')}
@@ -294,9 +307,10 @@ export function navKey(e: KeyboardEvent) {
   const v = ({ ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0], KeyW: [0, -1], KeyS: [0, 1], KeyA: [-1, 0], KeyD: [1, 0] } as Record<string, number[]>)[e.code]
   if (!v) return
   const scroll = root().querySelector('.scroll')
-  if (scroll) { scroll.scrollTop += v[1] * 60; e.preventDefault(); return }
+  // 上下捲動內容，左右還是可以換按鈕
+  if (scroll && v[1]) { scroll.scrollTop += v[1] * 60; e.preventDefault(); return }
   e.preventDefault()
-  const all = [...root().querySelectorAll<HTMLElement>('button, a')]
+  const all = [...root().querySelectorAll<HTMLElement>('button, a')].filter(b => b.getClientRects().length)
   const mid = (b: HTMLElement) => { const r = b.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2] }
   if (!cur || !all.includes(cur)) { all[0]?.focus(); return }
   const [x, y] = mid(cur)

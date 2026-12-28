@@ -34,7 +34,13 @@ button:focus-visible, a.btn:focus-visible { outline: var(--p) solid #fff; outlin
 .title .hint { margin-top: auto; background: rgba(43, 23, 16, .8); padding: 8px 18px; }
 .title h1 { line-height: 0; }
 .title h1 canvas { height: calc(var(--u) * 34); image-rendering: pixelated; }
-.menu { display: grid; gap: calc(var(--u) * 3.4); } .menu .small .btn { font-size: clamp(14px, calc(var(--u) * 2.4), 19px); padding: 0 calc(var(--u) * 3); }
+/* 標題右上角的選單，點開才往下展開 */
+.corner { position: absolute; z-index: 1; top: max(12px, env(safe-area-inset-top)); right: max(14px, env(safe-area-inset-right)); }
+.corner svg { width: 26px; height: 26px; flex: none; }
+.corner > .btn { width: 44px; padding: 0; display: grid; place-items: center; margin-left: auto; }
+.corner > .btn[aria-expanded=true] { background: var(--sun); }
+.drop { position: absolute; top: calc(100% + 14px); right: 0; display: grid; gap: 10px; }
+.drop .btn { display: flex; align-items: center; gap: 8px; padding: 0 14px 0 10px; font-size: 16px; }
 .row { display: flex; gap: calc(var(--u) * 2.4); justify-content: center; flex-wrap: wrap; }
 .hint { color: var(--cream); font-weight: 700; font-size: clamp(13px, calc(var(--u) * 2.3), 18px); text-align: center; }
 kbd { font: inherit; background: var(--cream); color: var(--ink); padding: 1px 8px; margin: 0 2px; }
@@ -128,8 +134,6 @@ kbd { font: inherit; background: var(--cream); color: var(--ink); padding: 1px 8
   .result { padding-top: 10px; }
   .select.hero { grid-template-columns: 1fr 1.5fr; }
   .title { gap: 14px; }
-  .title .row, .menu { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
-  .title .btn { font-size: 14px; padding: 0 11px; }
   .finale .panel canvas { height: 120px; }
   .finale .panel { gap: 6px; padding: 10px 24px; }
 }
