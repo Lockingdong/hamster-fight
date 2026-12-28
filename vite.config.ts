@@ -34,13 +34,13 @@ function seo(site: string): Plugin {
           meta('og:url', url)
           meta('og:image', abs('share.png'))
           meta('og:image:width', '1200'); meta('og:image:height', '630')
-          meta('og:image:alt', '倉鼠快打：四隻像素風倉鼠站在滾輪道場裡')
+          meta('og:image:alt', '鼠巴拉戲：四隻像素風倉鼠站在滾輪道場裡')
         }
         if (!guide) tags.push({
           tag: 'script', attrs: { type: 'application/ld+json' }, injectTo: 'head',
           children: JSON.stringify({
             '@context': 'https://schema.org', '@type': ['VideoGame', 'WebApplication'],
-            name: '倉鼠快打', description: DESC, inLanguage: 'zh-Hant', genre: '格鬥遊戲', playMode: 'SinglePlayer',
+            name: '鼠巴拉戲', description: DESC, inLanguage: 'zh-Hant', genre: '格鬥遊戲', playMode: 'SinglePlayer',
             applicationCategory: 'GameApplication', gamePlatform: ['網頁瀏覽器', '手機瀏覽器'], operatingSystem: 'Any', browserRequirements: '需要 JavaScript',
             offers: { '@type': 'Offer', price: 0, priceCurrency: 'TWD' },
             ...(site ? { url: abs(''), image: abs('share.png') } : {}),

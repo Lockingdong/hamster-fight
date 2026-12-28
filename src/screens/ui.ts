@@ -68,7 +68,7 @@ function logo(cv: HTMLCanvasElement) {
   cv.width = 196; cv.height = 66
   const c = cv.getContext('2d')!
   for (const [dy, fill, edge, bright] of [[5, '#8f2417', '#2b1710', null], [4, '#8f2417', '#8f2417', null], [2, '#d5402a', '#d5402a', null], [0, '#ffb01e', '#2b1710', '#fff2a0']] as const)
-    [...'倉鼠快打'].forEach((ch, i) => text(c, ch, 28 + i * 46, 31 + dy + (i % 2 ? -3 : 1), 44, { fill, edge, bright, align: 'center' }))
+    [...'鼠巴拉戲'].forEach((ch, i) => text(c, ch, 28 + i * 46, 31 + dy + (i % 2 ? -3 : 1), 44, { fill, edge, bright, align: 'center' }))
 }
 
 // ---- 各個畫面 ----
@@ -77,7 +77,7 @@ export interface TitleActions { ids: CharId[]; story: () => void; resume: (() =>
 /** resume 有值時代表有打到一半的闖關 */
 export function showTitle(touch: boolean, act: TitleActions) {
   const el = mount(`<div class="title">
-    <h1 aria-label="倉鼠快打"><canvas>倉鼠快打</canvas></h1>
+    <h1 aria-label="鼠巴拉戲"><canvas>鼠巴拉戲</canvas></h1>
     <div class="menu">
       <div class="row">${act.resume ? '<button class="btn main" data-resume>繼續闖關</button>' : ''}<button class="btn ${act.resume ? '' : 'main'}" data-story>${act.resume ? '重新闖關' : '闖關模式'}</button><button class="btn" data-free>自由對戰</button></div>
       <div class="row small"><button class="btn" data-moves>操作與招式</button><a class="btn" href="./guide.html">角色介紹</a><button class="btn" data-mute></button></div></div>

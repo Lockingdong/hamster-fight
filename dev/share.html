@@ -30,7 +30,7 @@ make('share.png', 400, 210, 3, c => {
   drawStage(c, 'dojo', 175, 400, 0)
   c.fillStyle = 'rgba(28,10,30,.34)'; c.fillRect(0, 44, 400, 82)
   for (const [dy, fill, edge, bright] of [[5, '#8f2417', '#2b1710', null], [4, '#8f2417', '#8f2417', null], [2, '#d5402a', '#d5402a', null], [0, '#ffb01e', '#2b1710', '#fff2a0']])
-    [...'倉鼠快打'].forEach((ch, i) => text(c, ch, 200 + (i - 1.5) * 56, 88 + dy + (i % 2 ? -3 : 1), 54, { fill, edge, bright, align: 'center' }))
+    [...'鼠巴拉戲'].forEach((ch, i) => text(c, ch, 200 + (i - 1.5) * 56, 88 + dy + (i % 2 ? -3 : 1), 54, { fill, edge, bright, align: 'center' }))
   ;[['daifuku', 62, 1, 'idle'], ['mochi', 152, 1, 'win'], ['flash', 250, -1, 'idle'], ['pepper', 338, -1, 'win']].forEach(([id, x, face, pose]) => {
     c.globalAlpha = 0.34; c.fillStyle = '#32160a'; c.fillRect(x - 24, FLOOR, 48, 3); c.globalAlpha = 1
     stampHamster(c, bake(id, LOOPS[pose].frames[pose === 'win' ? 1 : 0]), x, FLOOR, face)
