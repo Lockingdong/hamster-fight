@@ -89,7 +89,7 @@ export function showTitle(touch: boolean, act: TitleActions) {
     <div class="row">${act.resume ? '<button class="btn main" data-resume>繼續闖關</button>' : ''}<button class="btn ${act.resume ? '' : 'main'}" data-story>${act.resume ? '重新闖關' : '闖關模式'}</button><button class="btn" data-free>自由對戰</button></div>
     <div class="corner"><button class="btn" data-more aria-label="選單" aria-expanded="false" title="選單">${icon('menu')}</button>
       <div class="drop" hidden><button class="btn" data-moves>${icon('help')}操作與招式</button><button class="btn" data-music></button><button class="btn" data-mute></button><div class="links">${LINKS.map(([art, name, url]) => `<a class="btn" href="${url}" target="_blank" rel="noopener" aria-label="${name}" title="${name}">${icon(art)}</a>`).join('')}</div></div></div>
-    <p class="hint">${touch ? '左邊拖曳移動，右邊按鈕攻擊' : '<kbd>方向鍵</kbd>移動 <kbd>J</kbd>輕 <kbd>K</kbd>重 <kbd>L</kbd>特殊'}</p></div>`)
+    <p class="hint">${touch ? '左邊拖曳移動，右邊按鈕攻擊' : '<kbd>方向鍵</kbd>或<kbd>WASD</kbd>移動 <kbd>J</kbd>輕 <kbd>K</kbd>重 <kbd>L</kbd>特殊'}</p></div>`)
   previews = []
   logo(el.querySelector('h1 canvas')!)
   on(el, '[data-story]', act.story)
